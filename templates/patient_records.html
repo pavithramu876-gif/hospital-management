@@ -1,0 +1,213 @@
+{% extends "patient_base.html" %}
+{% from "_macros.html" import csrf_input, status_badge %}
+
+{% block title %}Medical Records | CarePoint Hospital{% endblock %}
+{% block page_heading %}Medical Records{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-cp-navy mb-1">Medical Records &amp; Clinical History</h4>
+        <p class="small text-muted mb-0">Secure access to your laboratory reports, consultation notes, prescriptions, and uploaded documents.</p>
+    </div>
+    <button type="button" class="btn btn-cp-teal rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#uploadRecordModal">
+        <i class="bi bi-cloud-arrow-up-fill me-1"></i> Upload Medical Document
+    </button>
+</div>
+
+<!-- Navigation Tabs -->
+<ul class="nav nav-pills mb-4 gap-2" id="recordsTab" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active rounded-pill px-4 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-reports" type="button">
+            <i class="bi bi-file-earmark-medical me-1"></i> Lab Reports &amp; Documents ({{ records|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-pill px-4 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-consults" type="button">
+            <i class="bi bi-journal-medical me-1"></i> Consultation History &amp; Notes ({{ consultations|length }})
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link rounded-pill px-4 small fw-semibold" data-bs-toggle="pill" data-bs-target="#tab-prescriptions" type="button">
+            <i class="bi bi-capsule-pill me-1"></i> Prescriptions ({{ prescriptions|length }})
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <!-- 1. Lab Reports & Medical Documents -->
+    <div class="tab-pane fade show active" id="tab-reports">
+        <div class="cp-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Report Title</th>
+                            <th>Category</th>
+                            <th>Report Date</th>
+                            <th>Prepared / Uploaded By</th>
+                            <th class="text-end pe-4">Download</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rec in records %}
+                            <tr>
+                                <td class="ps-4">
+                                    <div class="fw-bold small text-cp-navy">{{ rec.title }}</div>
+                                    <div class="x-small text-muted" style="max-width:420px;">{{ rec.description }}</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-cp-teal-soft rounded-pill px-3 py-1 x-small fw-semibold">{{ rec.record_type }}</span>
+                                </td>
+                                <td class="small fw-semibold text-cp-navy">{{ rec.formatted_date }}</td>
+                                <td class="small text-muted">{{ rec.doctor_display_name or 'CarePoint Diagnostics' }}</td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ url_for('download_medical_record', record_id=rec.record_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3 x-small">
+                                        <i class="bi bi-download me-1"></i> Download {% if rec.file_name %}File{% else %}PDF{% endif %}
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted small">
+                                    No laboratory reports or documents found yet. Click "Upload Medical Document" to add records.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Consultation History & Doctor Notes -->
+    <div class="tab-pane fade" id="tab-consults">
+        <div class="row g-3">
+            {% for c in consultations %}
+                <div class="col-md-6">
+                    <div class="cp-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <div class="fw-bold text-cp-navy">{{ c.doctor_display_name }}</div>
+                                <div class="x-small text-cp-teal fw-semibold">{{ c.department_name }} &bull; {{ c.formatted_date }}</div>
+                            </div>
+                            {{ status_badge(c.status) }}
+                        </div>
+                        <div class="p-2 rounded bg-light border mb-2 small">
+                            <span class="text-muted fw-semibold">Reason:</span> {{ c.reason }}
+                        </div>
+                        <div class="small text-secondary mb-3">
+                            <span class="fw-semibold text-cp-navy">Doctor Notes:</span>
+                            {{ c.consultation_notes or 'Consultation completed. Follow prescribed instructions.' }}
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{{ url_for('patient_appointment_detail', appointment_id=c.appointment_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3 x-small">View Details</a>
+                            {% if c.medicines_count > 0 %}
+                                <a href="{{ url_for('view_patient_prescription', appointment_id=c.appointment_id) }}" class="btn btn-sm btn-cp-teal rounded-pill px-3 x-small">Prescription Slip</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="col-12">
+                    <div class="cp-card p-5 text-center text-muted small">
+                        No completed consultations recorded yet.
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- 3. Prescriptions Tab -->
+    <div class="tab-pane fade" id="tab-prescriptions">
+        <div class="cp-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th class="ps-4">Medication</th>
+                            <th>Quantity</th>
+                            <th>Dosage &amp; Instructions</th>
+                            <th>Prescribed By</th>
+                            <th>Visit Date</th>
+                            <th class="text-end pe-4">Slip</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in prescriptions %}
+                            <tr>
+                                <td class="ps-4 fw-bold small text-cp-navy">{{ p.medicine_name }}</td>
+                                <td class="small">{{ p.quantity }} {{ p.unit_type }}</td>
+                                <td>
+                                    <div class="small text-cp-navy">{{ p.dosage }} ({{ p.duration_days }}d)</div>
+                                    <div class="x-small text-muted">{{ p.instructions }}</div>
+                                </td>
+                                <td class="small">{{ p.doctor_name|dr_name }} <span class="d-block x-small text-muted">{{ p.department_name }}</span></td>
+                                <td class="small">{{ p.appointment_date|fmt_date }}</td>
+                                <td class="text-end pe-4">
+                                    <a href="{{ url_for('view_patient_prescription', appointment_id=p.appointment_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3 x-small">
+                                        <i class="bi bi-printer me-1"></i> View Slip
+                                    </a>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-5 text-muted small">No prescriptions recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Medical Document Modal -->
+<div class="modal fade" id="uploadRecordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-4 shadow">
+            <form method="POST" action="{{ url_for('upload_medical_record') }}" enctype="multipart/form-data">
+                {{ csrf_input() }}
+                <div class="modal-header bg-cp-navy text-white border-0 rounded-top-4">
+                    <h6 class="modal-title fw-bold"><i class="bi bi-cloud-arrow-up me-2 text-info"></i>Upload Medical Document</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Document Title *</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g. Blood Sugar Fasting Report" minlength="3" maxlength="200" required>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Record Type *</label>
+                            <select name="record_type" class="form-select" required>
+                                <option value="Lab Report">Lab Report</option>
+                                <option value="Diagnostic Imaging">Diagnostic Imaging</option>
+                                <option value="Consultation Note">Consultation Note</option>
+                                <option value="Discharge Summary">Discharge Summary</option>
+                                <option value="Patient Upload">Other Medical Document</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">Report Date *</label>
+                            <input type="date" name="report_date" class="form-control" value="{{ today }}" max="{{ today }}" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Summary / Notes</label>
+                        <textarea name="description" class="form-control" rows="2" maxlength="1000" placeholder="Optional clinical context or lab name..."></textarea>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Select File (PDF, PNG, JPG, TXT, CSV — Max 5 MB) *</label>
+                        <input type="file" name="document" class="form-control" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv" required>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0">
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-cp-teal rounded-pill px-4">Upload Securely</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

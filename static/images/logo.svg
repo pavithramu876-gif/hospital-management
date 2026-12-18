@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <defs>
+    <linearGradient id="careGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0284c7" />
+      <stop offset="100%" stop-color="#0f766e" />
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="22" fill="url(#careGrad)" />
+  <!-- Medical Cross -->
+  <path d="M 42 24 L 58 24 L 58 42 L 76 42 L 76 58 L 58 58 L 58 76 L 42 76 L 42 58 L 24 58 L 24 42 L 42 42 Z" fill="#ffffff" />
+  <!-- Pulse Line accent -->
+  <path d="M 28 50 L 38 50 L 44 38 L 50 62 L 56 46 L 62 50 L 72 50" fill="none" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

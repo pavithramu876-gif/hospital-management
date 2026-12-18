@@ -1,0 +1,139 @@
+{% extends "patient_base.html" %}
+{% from "_macros.html" import csrf_input %}
+
+{% block title %}Consultation Feedback | CarePoint Hospital{% endblock %}
+{% block page_heading %}Patient Feedback{% endblock %}
+
+{% block portal_content %}
+<div class="row g-4">
+    <!-- Feedback Submission Form -->
+    <div class="col-lg-5">
+        <div class="cp-card p-4">
+            <h5 class="fw-bold text-cp-navy mb-1">
+                <i class="bi bi-chat-square-heart-fill me-2 text-cp-teal"></i>Share Your Experience
+            </h5>
+            <p class="small text-muted mb-4">Rate your consultation and CarePoint Hospital services.</p>
+
+            {% set preselected_appt = request.args.get('appointment_id', '') %}
+            <form method="POST" action="{{ url_for('patient_feedback') }}">
+                {{ csrf_input() }}
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Select Completed Appointment (Optional)</label>
+                    <select name="appointment_id" id="fbApptSelect" class="form-select">
+                        <option value="">General Hospital Feedback</option>
+                        {% for a in completed_appts %}
+                            <option value="{{ a.appointment_id }}"
+                                    data-doctor-id="{{ a.doctor_id }}"
+                                    {% if preselected_appt == (a.appointment_id|string) %}selected{% endif %}>
+                                #CP-{{ '%04d'|format(a.appointment_id) }} — {{ a.doctor_display_name }} ({{ a.formatted_date }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Doctor / Specialist</label>
+                    <select name="doctor_id" id="fbDoctorSelect" class="form-select">
+                        <option value="">Select Doctor (Optional)</option>
+                        {% for d in doctors %}
+                            <option value="{{ d.doctor_id }}">{{ d.full_name|dr_name }} ({{ d.department_name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary d-block mb-1">Doctor Consultation Rating *</label>
+                    <div class="rating-group">
+                        {% for s in [5, 4, 3, 2, 1] %}
+                            <input type="radio" id="doc_star_{{ s }}" name="doctor_rating" value="{{ s }}" {% if s == 5 %}checked{% endif %} required>
+                            <label for="doc_star_{{ s }}" title="{{ s }} stars"><i class="bi bi-star-fill"></i></label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary d-block mb-1">Hospital Service &amp; Facility Rating *</label>
+                    <div class="rating-group">
+                        {% for s in [5, 4, 3, 2, 1] %}
+                            <input type="radio" id="hosp_star_{{ s }}" name="hospital_rating" value="{{ s }}" {% if s == 5 %}checked{% endif %} required>
+                            <label for="hosp_star_{{ s }}" title="{{ s }} stars"><i class="bi bi-star-fill"></i></label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold text-secondary">Your Feedback Comments *</label>
+                    <textarea name="comments" class="form-control" rows="3" minlength="5" maxlength="1000" required
+                              placeholder="Tell us about consultation clarity, wait time, and staff hospitality..."></textarea>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" name="would_recommend" id="wouldRec" checked>
+                    <label class="form-check-label small text-secondary" for="wouldRec">
+                        I would recommend CarePoint Hospital to family and friends
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-cp-teal w-100 rounded-pill">
+                    <i class="bi bi-send-check me-1"></i> Submit Feedback
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Feedback History -->
+    <div class="col-lg-7">
+        <div class="cp-card p-4">
+            <h5 class="fw-bold text-cp-navy mb-3">My Submitted Feedback ({{ feedback_list|length }})</h5>
+            {% if feedback_list %}
+                <div class="d-flex flex-column gap-3">
+                    {% for fb in feedback_list %}
+                        <div class="p-3 rounded-3 bg-light border">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div class="fw-bold small text-cp-navy">
+                                    {% if fb.doctor_name %}
+                                        {{ fb.doctor_name|dr_name }} <span class="text-muted fw-normal">({{ fb.department_name }})</span>
+                                    {% else %}
+                                        General Hospital Review
+                                    {% endif %}
+                                </div>
+                                <span class="x-small text-muted">{{ fb.created_at|fmt_date }}</span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-3 mb-2 x-small">
+                                <span>Doctor: <strong class="text-warning-emphasis">{{ fb.doctor_rating }}/5 <i class="bi bi-star-fill text-warning"></i></strong></span>
+                                <span>Hospital: <strong class="text-warning-emphasis">{{ fb.hospital_rating }}/5 <i class="bi bi-star-fill text-warning"></i></strong></span>
+                                {% if fb.would_recommend %}
+                                    <span class="badge bg-success-subtle text-success rounded-pill">Recommended</span>
+                                {% endif %}
+                            </div>
+                            <p class="small text-secondary mb-0">{{ fb.comments }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-5 text-muted small">
+                    <i class="bi bi-chat-dots fs-1 d-block mb-2"></i>
+                    You haven't submitted any consultation feedback yet.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const apptSel = document.getElementById("fbApptSelect");
+    const docSel = document.getElementById("fbDoctorSelect");
+    function syncDoctor() {
+        const opt = apptSel?.options[apptSel.selectedIndex];
+        const did = opt?.getAttribute("data-doctor-id");
+        if (did && docSel) {
+            docSel.value = did;
+        }
+    }
+    apptSel?.addEventListener("change", syncDoctor);
+    syncDoctor();
+});
+</script>
+{% endblock %}

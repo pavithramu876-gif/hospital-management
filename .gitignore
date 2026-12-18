@@ -1,0 +1,28 @@
+# Python Virtual Environment
+.venv/
+venv/
+ENV/
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables & secrets
+.env
+.env.*
+*.secret
+
+# IDE & Editor caches
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Database dumps / temp files
+*.sqlite
+*.db
+*.log
+
+# Patient uploaded files
+uploads/

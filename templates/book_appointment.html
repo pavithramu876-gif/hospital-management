@@ -1,0 +1,177 @@
+{% extends "patient_base.html" if session.get("role") == "patient" else "base.html" %}
+{% block page_heading %}Book Appointment{% endblock %}
+
+{% block title %}Book Appointment | CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-3">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Doctor Summary Banner -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="doctor-avatar-circle bg-primary text-white">
+                            <i class="bi bi-person-fill"></i>
+                        </div>
+                        <div>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill small">
+                                {{ doctor.department_name }}
+                            </span>
+                            <h4 class="fw-bold mb-0 text-dark">{{ doctor.full_name|dr_name }}</h4>
+                            <p class="text-secondary small mb-0">{{ doctor.qualification }} &bull; {{ doctor.experience_years or 5 }}+ Years Experience</p>
+                        </div>
+                    </div>
+                    <div class="text-md-end">
+                        <span class="text-muted small d-block">Consultation Fee</span>
+                        <h4 class="fw-bold text-primary mb-0">₹{{ "%.2f"|format(doctor.consultation_fee) }}</h4>
+                    </div>
+                </div>
+
+                <!-- Doctor Availability Dates Pill List -->
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="small fw-bold text-secondary mb-2">
+                        <i class="bi bi-calendar-week text-primary me-1"></i> Doctor's Upcoming Availability Windows:
+                    </h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for a in availabilities %}
+                            <span class="badge bg-light text-dark border p-2 rounded-3 small">
+                                <i class="bi bi-calendar-event me-1 text-cp-teal"></i> {{ a.available_date|fmt_date }}:
+                                <strong>{{ a.start_time|fmt_time }} – {{ a.end_time|fmt_time }}</strong>
+                            </span>
+                        {% else %}
+                            <span class="text-muted small">No scheduled windows published. Doctor is on general on-call schedule.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Booking Form Card -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 p-md-5 bg-white">
+                <div class="d-flex align-items-center gap-2 mb-4">
+                    <div class="feature-icon-wrapper bg-primary-subtle text-primary" style="width: 40px; height: 40px;">
+                        <i class="bi bi-clock-fill"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0">Select Date & Time Slot</h5>
+                        <p class="text-muted small mb-0">All slots are protected with real-time concurrency conflict prevention.</p>
+                    </div>
+                </div>
+
+                <form method="POST" id="bookingForm">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-calendar3 me-1"></i> Appointment Date
+                            </label>
+                            <input
+                                type="date"
+                                name="appointment_date"
+                                id="appointment_date"
+                                data-min-today="true"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                required
+                            >
+                            <div class="form-text small text-muted">Select today or an upcoming date.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-clock me-1"></i> Appointment Time
+                            </label>
+                            <input
+                                type="time"
+                                name="appointment_time"
+                                id="appointment_time"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                required
+                            >
+                            <div class="form-text small text-muted">Choose your preferred consultation time.</div>
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Wait Time & Slot Checker Box -->
+                    <div class="alert alert-light border rounded-3 p-3 mb-4" id="waitForecastBox">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-speedometer text-primary fs-5"></i>
+                            <h6 class="mb-0 fw-bold">Live Estimated Wait Preview</h6>
+                        </div>
+                        <p class="small text-muted mb-0" id="forecastText">
+                            Pick an appointment date and time above to view the current queue position and estimated delay calculation.
+                        </p>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold text-secondary">
+                            <i class="bi bi-journal-medical me-1"></i> Reason for Consultation / Symptoms
+                        </label>
+                        <textarea
+                            name="reason"
+                            class="form-control rounded-3"
+                            rows="3"
+                            maxlength="1000"
+                            required
+                            placeholder="Briefly describe your symptoms or reason for visit (e.g. routine checkup, follow-up, blood pressure review)..."
+                        ></textarea>
+                    </div>
+
+                    <div class="d-flex gap-3">
+                        <a href="{{ url_for('doctors') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-5 flex-grow-1 shadow-sm fw-semibold">
+                            <i class="bi bi-check-circle-fill me-1"></i> Confirm & Book Appointment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const dateInput = document.getElementById("appointment_date");
+    const timeInput = document.getElementById("appointment_time");
+    const forecastText = document.getElementById("forecastText");
+    const doctorId = {{ doctor.doctor_id }};
+
+    if (dateInput) {
+        const today = new Date();
+        const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+            .toISOString().split("T")[0];
+        dateInput.min = localDate;
+        dateInput.value = localDate;
+    }
+
+    function checkSlotPreview() {
+        const dateVal = dateInput.value;
+        const timeVal = timeInput.value;
+        if (!dateVal || !timeVal) return;
+
+        fetch(`/api/doctor-slots/${doctorId}?date=${dateVal}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.slots && data.slots.length > 0) {
+                    const match = data.slots.find(s => s.time === timeVal);
+                    if (match) {
+                        if (match.is_booked) {
+                            forecastText.innerHTML = `<span class="text-danger fw-bold"><i class="bi bi-x-circle me-1"></i> This slot (${timeVal}) is already booked! Please select another time.</span>`;
+                        } else {
+                            forecastText.innerHTML = `<span class="text-success fw-bold"><i class="bi bi-check-circle me-1"></i> Slot Available!</span> Patients ahead: <strong>${match.patients_ahead}</strong> &bull; Estimated Waiting Delay: <strong>~${match.estimated_wait_mins} mins</strong>.`;
+                        }
+                    } else {
+                        forecastText.innerHTML = `Time <strong>${timeVal}</strong> selected for <strong>${dateVal}</strong>. Conflict checks will run dynamically on submission.`;
+                    }
+                }
+            })
+            .catch(() => {});
+    }
+
+    dateInput?.addEventListener("change", checkSlotPreview);
+    timeInput?.addEventListener("change", checkSlotPreview);
+    checkSlotPreview();
+});
+</script>
+{% endblock %}

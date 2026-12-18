@@ -1,0 +1,302 @@
+{% extends "base.html" %}
+
+{% block title %}CarePoint Hospital — Modern Healthcare & Appointment System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Hero Section -->
+    <section class="hero-banner p-4 p-md-5 rounded-4 position-relative overflow-hidden mb-5">
+        <div class="row align-items-center position-relative z-1">
+            <div class="col-lg-7">
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill mb-3 fw-semibold">
+                    <i class="bi bi-patch-check-fill me-1"></i> Smart Healthcare Management Platform
+                </span>
+                <h1 class="display-4 fw-bold text-dark tracking-tight mb-3">
+                    Intelligent Care, <br>
+                    <span class="gradient-text">Frictionless Appointments.</span>
+                </h1>
+                <p class="lead text-secondary mb-4">
+                    Connect with certified specialists, view real-time OPD availability, and get live waiting-time forecasts — completely eliminating crowded waiting halls.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3 align-items-center">
+                    <a href="{{ url_for('doctors') }}" class="btn btn-primary btn-lg rounded-pill px-4 shadow-sm">
+                        <i class="bi bi-calendar-plus me-2"></i> Find a Doctor & Book
+                    </a>
+                    {% if not session.get('user_id') %}
+                        <a href="{{ url_for('register') }}" class="btn btn-outline-dark btn-lg rounded-pill px-4">
+                            <i class="bi bi-person-plus me-1"></i> Register as Patient
+                        </a>
+                    {% else %}
+                        {% if session.get('role') == 'patient' %}
+                            <a href="{{ url_for('patient_dashboard') }}" class="btn btn-outline-dark btn-lg rounded-pill px-4">
+                                <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+                            </a>
+                        {% elif session.get('role') == 'doctor' %}
+                            <a href="{{ url_for('doctor_dashboard') }}" class="btn btn-outline-dark btn-lg rounded-pill px-4">
+                                <i class="bi bi-speedometer2 me-1"></i> Doctor Dashboard
+                            </a>
+                        {% elif session.get('role') == 'admin' %}
+                            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-dark btn-lg rounded-pill px-4">
+                                <i class="bi bi-speedometer2 me-1"></i> Admin Console
+                            </a>
+                        {% endif %}
+                    {% endif %}
+                </div>
+
+                <!-- Feature highlights under hero buttons -->
+                <div class="d-flex flex-wrap gap-4 mt-4 pt-2 text-secondary small">
+                    <div><i class="bi bi-check-circle-fill text-success me-1"></i> Zero Double-Booking Guarantee</div>
+                    <div><i class="bi bi-check-circle-fill text-success me-1"></i> Live Delay Estimation</div>
+                    <div><i class="bi bi-check-circle-fill text-success me-1"></i> Instant Cancellation</div>
+                </div>
+            </div>
+
+            <div class="col-lg-5 d-none d-lg-block text-center">
+                <div class="hero-card-showcase p-4 rounded-4 shadow-lg text-start bg-white border">
+                    <div class="d-flex align-items-center justify-content-between mb-3 border-bottom pb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle bg-primary-subtle text-primary">
+                                <i class="bi bi-heart-pulse-fill"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-bold">Live OPD Status</h6>
+                                <span class="badge bg-success-subtle text-success small">Real-time sync</span>
+                            </div>
+                        </div>
+                        <span class="text-muted small">CarePoint AI</span>
+                    </div>
+
+                    <div class="opd-metric-box p-3 rounded-3 mb-3 bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small text-muted">Estimated Average Wait:</span>
+                            <span class="fw-bold text-primary">~15 Mins / Patient</span>
+                        </div>
+                        <div class="progress" style="height: 6px;">
+                            <div class="progress-bar bg-primary" role="progressbar" style="width: 28%"></div>
+                        </div>
+                    </div>
+
+                    <div class="quick-doctor-preview d-flex align-items-center gap-3 p-2 rounded-3 border bg-white">
+                        <div class="doctor-badge-avatar">
+                            <i class="bi bi-person-fill fs-3 text-secondary"></i>
+                        </div>
+                        <div class="flex-grow-1">
+                            <h6 class="mb-0 small fw-bold">Dr. Rajesh Sharma</h6>
+                            <span class="text-muted small">Cardiology Specialist &bull; 12 Yrs Exp</span>
+                        </div>
+                        <a href="{{ url_for('doctors') }}" class="btn btn-sm btn-outline-primary rounded-pill">View</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Real-time Stats Cards -->
+    <div class="row g-3 mb-5">
+        <div class="col-md-4">
+            <div class="stat-card p-4 rounded-4 bg-white shadow-sm border d-flex align-items-center gap-3">
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="bi bi-people-fill fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ stats.doctors }}</h3>
+                    <p class="text-muted mb-0 small">Specialist Doctors</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card p-4 rounded-4 bg-white shadow-sm border d-flex align-items-center gap-3">
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-calendar-check-fill fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ stats.appointments }}</h3>
+                    <p class="text-muted mb-0 small">Appointments Scheduled</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="stat-card p-4 rounded-4 bg-white shadow-sm border d-flex align-items-center gap-3">
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-building-fill-check fs-2"></i>
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0 text-dark">{{ stats.departments }}</h3>
+                    <p class="text-muted mb-0 small">Clinical Departments</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Features Grid -->
+    <section class="mb-5">
+        <div class="text-center mb-4">
+            <span class="badge bg-secondary-subtle text-secondary px-3 py-1 rounded-pill small fw-semibold">Platform Capabilities</span>
+            <h2 class="fw-bold mt-2">Engineered for Better Patient Care</h2>
+            <p class="text-muted">A comprehensive hospital management ecosystem built with Python Flask & MySQL.</p>
+        </div>
+
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card p-4 h-100 rounded-4 bg-white border shadow-sm">
+                    <div class="feature-icon-wrapper mb-3 bg-primary-subtle text-primary">
+                        <i class="bi bi-clock-history fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">Smart Wait Time Forecast</h5>
+                    <p class="text-muted small">
+                        Calculates expected waiting duration based on queue position and dynamic slot timing, so patients arrive right on time.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="feature-card p-4 h-100 rounded-4 bg-white border shadow-sm">
+                    <div class="feature-icon-wrapper mb-3 bg-danger-subtle text-danger">
+                        <i class="bi bi-shield-lock-fill fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">Concurrency Conflict Shield</h5>
+                    <p class="text-muted small">
+                        Database-level row locks prevent two patients from concurrently reserving the same doctor slot at the same time.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="feature-card p-4 h-100 rounded-4 bg-white border shadow-sm">
+                    <div class="feature-icon-wrapper mb-3 bg-success-subtle text-success">
+                        <i class="bi bi-person-gear fs-3"></i>
+                    </div>
+                    <h5 class="fw-bold">Role-Based Control</h5>
+                    <p class="text-muted small">
+                        Dedicated dashboards for Patients (book & track), Doctors (confirm & set availability), and Administrators (audit & stats).
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Smart Hospital Advanced Modules (New Features) -->
+    <section class="mb-5">
+        <div class="p-4 p-md-5 rounded-4 border-0 shadow-sm bg-white">
+            <div class="text-center mb-5">
+                <span class="badge bg-primary text-white px-3 py-1 rounded-pill small fw-bold text-uppercase">
+                    <i class="bi bi-stars me-1"></i> Advanced Hospital Capabilities
+                </span>
+                <h2 class="fw-extrabold text-dark mt-2">Smart Healthcare Operations Suite</h2>
+                <p class="text-muted">Integrated pharmacy inventory tracking, AI stay prediction, ward bed telemetry, and organ pledge registration.</p>
+            </div>
+
+            <div class="row g-4">
+                <!-- 1. Medicine Stock Tracker -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 border-0 rounded-4 p-4 shadow-sm bg-light hover-lift">
+                        <div class="rounded-4 bg-primary-subtle text-primary p-3 fs-3 mb-3 d-inline-block">
+                            <i class="bi bi-capsule"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark">💊 Medicine Stock Tracker</h5>
+                        <p class="text-muted small mb-4">
+                            Monitors stock quantities, batches, and shelf-life. Automated alerts for low stock (&le;10 units) and medicines nearing expiry (&le;30d) or expired.
+                        </p>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('medicines') }}" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-semibold">
+                                View Pharmacy Stock <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. AI Bed Allocation -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 border-0 rounded-4 p-4 shadow-sm bg-light hover-lift">
+                        <div class="rounded-4 bg-danger-subtle text-danger p-3 fs-3 mb-3 d-inline-block">
+                            <i class="bi bi-hospital"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark">🛏️ Bed & Surge Capacity</h5>
+                        <p class="text-muted small mb-4">
+                            Real-time inpatient bed allocation across Emergency, ICU, CCU, and general wards with automated Code Red / Amber surge risk telemetry.
+                        </p>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('hospital_beds_view') }}" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">
+                                View Bed Matrix <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. AI Patient Discharge -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 border-0 rounded-4 p-4 shadow-sm bg-light hover-lift">
+                        <div class="rounded-4 bg-info-subtle text-info p-3 fs-3 mb-3 d-inline-block">
+                            <i class="bi bi-robot"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark">🤖 AI Discharge Prediction</h5>
+                        <p class="text-muted small mb-4">
+                            Machine Learning regressor (Random Forest, Decision Tree, Ridge) forecasts stay duration, target discharge dates, and 7-day bed turnover.
+                        </p>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('admissions_view') }}" class="btn btn-outline-info btn-sm rounded-pill w-100 fw-semibold text-dark">
+                                Open AI Predictor <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Organ Donation System -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="card h-100 border-0 rounded-4 p-4 shadow-sm bg-light hover-lift">
+                        <div class="rounded-4 bg-warning-subtle text-danger p-3 fs-3 mb-3 d-inline-block">
+                            <i class="bi bi-heart-pulse-fill"></i>
+                        </div>
+                        <h5 class="fw-bold text-dark">❤️ Organ Donation Portal</h5>
+                        <p class="text-muted small mb-4">
+                            Voluntary online donor pledge registration, instant digital pledge card generation with reference number, NOTTO guidance, and myth-busting FAQs.
+                        </p>
+                        <div class="mt-auto">
+                            <a href="{{ url_for('organ_donation') }}" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">
+                                Register Pledge <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Departments Section -->
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <div>
+                <span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill small fw-semibold">Specialities</span>
+                <h3 class="fw-bold mb-0 mt-1">Our Medical Departments</h3>
+            </div>
+            <a href="{{ url_for('doctors') }}" class="btn btn-outline-primary rounded-pill btn-sm">
+                View All Doctors <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+        </div>
+
+        <div class="row g-3">
+            {% for dept in departments %}
+                <div class="col-md-4 col-sm-6">
+                    <div class="dept-card p-3 rounded-4 bg-white border shadow-sm h-100 d-flex flex-column justify-content-between">
+                        <div>
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <div class="dept-dot bg-primary"></div>
+                                <h6 class="fw-bold mb-0">{{ dept.department_name }}</h6>
+                            </div>
+                            <p class="text-muted small mb-3">
+                                {{ dept.description or 'Specialized diagnostics, consultation, and compassionate medical care.' }}
+                            </p>
+                        </div>
+                        <a href="{{ url_for('doctors', department_id=dept.department_id) }}" class="btn btn-sm btn-light border text-primary rounded-pill w-100">
+                            Consult Specialists &rarr;
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+</div>
+{% endblock %}

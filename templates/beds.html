@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block title %}AI Bed Allocation & Emergency Capacity — CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header Title & Quick Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1 rounded-pill">
+                    <i class="bi bi-hospital me-1"></i> Inpatient Ward Operations
+                </span>
+                <span class="badge bg-secondary-subtle text-secondary small">Real-Time Bed Census</span>
+            </div>
+            <h2 class="fw-bold text-dark mb-0">🛏️ AI-Based Bed Allocation & Emergency Capacity</h2>
+            <p class="text-muted small mb-0">Real-time ward telemetry, critical care capacity surge intelligence, and patient bed allocations.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <button type="button" class="btn btn-danger rounded-pill px-4 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#aiBedAllocatorModal">
+                <i class="bi bi-robot"></i> AI Smart Bed Allocator
+            </button>
+            <a href="{{ url_for('admissions_view') }}" class="btn btn-outline-primary rounded-pill px-3 shadow-sm d-flex align-items-center gap-2">
+                <i class="bi bi-clipboard2-pulse"></i> Inpatient Admissions
+            </a>
+            {% if session.get('role') == 'admin' %}
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#addBedModal">
+                <i class="bi bi-plus-circle-fill"></i> Add Bed
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Surge Risk & Capacity Intelligence Alert -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden border-start border-{{ stats.surge_badge }} border-5 bg-white">
+        <div class="card-body p-4">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-7">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="badge bg-{{ stats.surge_badge }} text-uppercase px-3 py-1 rounded-pill fw-bold">
+                            {{ stats.surge_level }}
+                        </span>
+                        <span class="text-muted small">Emergency & Critical Care Headroom Telemetry</span>
+                    </div>
+                    <h5 class="fw-bold text-dark mb-1">{{ stats.surge_desc }}</h5>
+                    <p class="text-muted small mb-0">
+                        Emergency & ICU beds currently at <strong>{{ stats.er_icu_occupied }}/{{ stats.er_icu_total }} occupancy ({{ stats.er_icu_pct }}%)</strong>.
+                        {% if stats.er_icu_pct >= 85 %}
+                        Automated protocol advises expediting pending discharges and diverting non-critical trauma admissions.
+                        {% else %}
+                        Capacity headroom is within safe clinical operating parameters.
+                        {% endif %}
+                    </p>
+                </div>
+                <div class="col-lg-5">
+                    <div class="bg-light p-3 rounded-4">
+                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                            <span>Critical Care Occupancy</span>
+                            <span class="text-{{ stats.surge_badge }}">{{ stats.er_icu_pct }}%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 10px;">
+                            <div class="progress-bar bg-{{ stats.surge_badge }}" style="width: {{ stats.er_icu_pct }}%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between x-small text-muted">
+                            <span>0% Headroom</span>
+                            <span>Surge Alert: 85%</span>
+                            <span>100% Saturation</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ward Summary Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Total Hospital Beds</div>
+                        <h3 class="fw-bold mb-0 text-dark">{{ stats.total }}</h3>
+                        <span class="small text-muted">Across all departments</span>
+                    </div>
+                    <div class="rounded-4 bg-primary-subtle text-primary p-3 fs-3">
+                        <i class="bi bi-hospital"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-success small text-uppercase fw-bold">Available Beds</div>
+                        <h3 class="fw-bold mb-0 text-success">{{ stats.available }}</h3>
+                        <span class="small text-muted">Ready for patient intake</span>
+                    </div>
+                    <div class="rounded-4 bg-success-subtle text-success p-3 fs-3">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-primary small text-uppercase fw-bold">Occupied Beds</div>
+                        <h3 class="fw-bold mb-0 text-primary">{{ stats.occupied }}</h3>
+                        <span class="small text-muted">{{ stats.occupancy_pct }}% total hospital occupancy</span>
+                    </div>
+                    <div class="rounded-4 bg-primary-subtle text-primary p-3 fs-3">
+                        <i class="bi bi-person-fill-lock"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-secondary small text-uppercase fw-semibold">Under Maintenance</div>
+                        <h3 class="fw-bold mb-0 text-secondary">{{ stats.maintenance }}</h3>
+                        <span class="small text-muted">Sanitization / Reserved</span>
+                    </div>
+                    <div class="rounded-4 bg-secondary-subtle text-secondary p-3 fs-3">
+                        <i class="bi bi-tools"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ward Bed Allocation Matrix -->
+    {% for ward_name, bed_list in wards.items() %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden bg-white">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
+                    <span class="badge bg-{% if ward_name in ['Emergency', 'ICU', 'CCU'] %}danger-subtle text-danger{% else %}primary-subtle text-primary{% endif %} px-3 py-1 rounded-pill">
+                        {{ ward_name }}
+                    </span>
+                    <span>Ward Bed Grid</span>
+                </h5>
+                <span class="text-muted small">Floor: {{ bed_list[0].floor or 'Main Clinical Wing' }} &bull; Daily Rate: ₹{{ "{:,.2f}".format(bed_list[0].daily_charge) }}</span>
+            </div>
+            <div>
+                {% set ward_total = bed_list|length %}
+                {% set ward_occ = bed_list|selectattr('status', 'equalto', 'occupied')|list|length %}
+                <span class="badge bg-light text-dark border px-3 py-2">
+                    Census: <strong>{{ ward_occ }}/{{ ward_total }} Occupied</strong> ({{ ((ward_occ / ward_total) * 100)|round(1) }}%)
+                </span>
+            </div>
+        </div>
+
+        <div class="card-body p-4">
+            <div class="row g-3">
+                {% for b in bed_list %}
+                <div class="col-xl-3 col-lg-4 col-md-6">
+                    <div class="card h-100 rounded-4 border {% if b.status == 'occupied' %}border-primary-subtle bg-primary-subtle bg-opacity-10{% elif b.status == 'available' %}border-success-subtle bg-success-subtle bg-opacity-10{% else %}border-secondary-subtle bg-light{% endif %} shadow-sm">
+                        <div class="card-body p-3">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h5 class="fw-bold mb-0 text-dark">{{ b.bed_number }}</h5>
+                                    <span class="text-muted small">{{ b.ward_type }}</span>
+                                </div>
+                                <span class="badge {% if b.status == 'occupied' %}bg-primary{% elif b.status == 'available' %}bg-success{% else %}bg-secondary{% endif %} rounded-pill px-2 py-1">
+                                    {{ b.status|capitalize }}
+                                </span>
+                            </div>
+
+                            {% if b.status == 'occupied' and b.patient_name %}
+                            <div class="bg-white p-2 rounded-3 border mb-2 small shadow-2xs">
+                                <div class="fw-bold text-dark d-flex align-items-center gap-1">
+                                    <i class="bi bi-person-fill text-primary"></i> {{ b.patient_name }}
+                                </div>
+                                <div class="text-muted text-truncate" title="{{ b.diagnosis }}">{{ b.diagnosis }}</div>
+                                <div class="mt-1 d-flex justify-content-between align-items-center">
+                                    <span class="badge bg-secondary-subtle text-secondary x-small">Sev {{ b.severity_score }}/4</span>
+                                    <span class="text-primary fw-semibold x-small" title="Predicted Discharge">
+                                        <i class="bi bi-clock-history me-1"></i>{{ b.predicted_discharge_str or 'Pending' }}
+                                    </span>
+                                </div>
+                            </div>
+                            {% elif b.status == 'available' %}
+                            <div class="bg-white p-2 rounded-3 border border-success-subtle mb-2 small text-center text-success py-3">
+                                <i class="bi bi-check-circle-fill me-1"></i> Clean & Sanitized Ready
+                            </div>
+                            {% else %}
+                            <div class="bg-white p-2 rounded-3 border mb-2 small text-center text-secondary py-3">
+                                <i class="bi bi-gear-fill me-1"></i> Under Maintenance
+                            </div>
+                            {% endif %}
+
+                            <!-- Bed Card Actions -->
+                            <div class="d-flex justify-content-between align-items-center pt-1">
+                                <span class="small text-muted">₹{{ "{:,.0f}".format(b.daily_charge) }}/day</span>
+                                {% if session.get('role') in ['admin', 'doctor'] %}
+                                    {% if b.status == 'available' %}
+                                    <a href="{{ url_for('admissions_view') }}" class="btn btn-sm btn-outline-success rounded-pill px-3">
+                                        Admit Patient
+                                    </a>
+                                    {% elif b.status == 'occupied' %}
+                                    <a href="{{ url_for('admissions_view') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                                        View Case
+                                    </a>
+                                    {% else %}
+                                    <form method="POST" action="{{ url_for('update_bed_status', bed_id=b.bed_id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="status" value="available">
+                                        <button type="submit" class="btn btn-sm btn-outline-success rounded-pill px-3">Mark Ready</button>
+                                    </form>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Modal: Add Hospital Bed (Admin) -->
+<div class="modal fade" id="addBedModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-plus-circle-fill text-primary me-2"></i> Register New Hospital Bed
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_hospital_bed') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Bed Code / Number <span class="text-danger">*</span></label>
+                        <input type="text" name="bed_number" class="form-control text-uppercase" placeholder="e.g. ICU-05, ER-04, GEN-201" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ward Classification <span class="text-danger">*</span></label>
+                        <select name="ward_type" class="form-select" required>
+                            <option value="Emergency">Emergency Room (ER)</option>
+                            <option value="ICU">Intensive Care Unit (ICU)</option>
+                            <option value="CCU">Coronary Care Unit (CCU)</option>
+                            <option value="General Ward" selected>General Medical Ward</option>
+                            <option value="Pediatric">Pediatric Ward</option>
+                            <option value="Surgery">Post-Op Surgery Ward</option>
+                        </select>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Floor / Wing</label>
+                            <input type="text" name="floor" class="form-control" value="1st Floor" placeholder="e.g. 2nd Floor Wing B">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label fw-semibold">Daily Tariff (₹)</label>
+                            <input type="number" step="50" name="daily_charge" class="form-control" value="1500" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Register Bed</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: AI Smart Bed Allocator & Emergency Capacity Recommendation -->
+<div class="modal fade" id="aiBedAllocatorModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom bg-danger text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-robot me-2"></i> AI Intelligent Bed Allocation Engine
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-light border shadow-2xs rounded-3 p-3 mb-4 d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="small text-muted text-uppercase fw-semibold">Emergency & Critical Surge Telemetry</div>
+                        <h6 class="fw-bold mb-0 text-dark">
+                            Current Headroom: <span class="badge bg-{{ stats.surge_badge }}">{{ stats.er_icu_total - stats.er_icu_occupied }} ER/ICU Beds Free</span>
+                        </h6>
+                    </div>
+                    <div class="text-end">
+                        <span class="x-small text-muted">Surge Level:</span>
+                        <div class="fw-bold text-{{ stats.surge_badge }}">{{ stats.surge_level }}</div>
+                    </div>
+                </div>
+
+                <!-- Input Criteria -->
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold">Patient Age</label>
+                        <input type="number" id="allocAge" class="form-control" value="54" min="1" max="110">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold">Admission Pathway</label>
+                        <select id="allocAdmType" class="form-select">
+                            <option value="Emergency" selected>Emergency Trauma</option>
+                            <option value="Elective">Elective / Planned</option>
+                            <option value="Urgent Referral">Urgent Specialty Referral</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold">Clinical Department</label>
+                        <select id="allocDept" class="form-select">
+                            <option value="Cardiology" selected>Cardiology</option>
+                            <option value="Neurology">Neurology</option>
+                            <option value="Pediatrics">Pediatrics</option>
+                            <option value="Orthopedics">Orthopedics</option>
+                            <option value="General Medicine">General Medicine</option>
+                            <option value="General Surgery">General Surgery</option>
+                            <option value="Intensive Care">Intensive Care</option>
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label fw-semibold">Patient Severity Grade (Clinical Triage)</label>
+                        <select id="allocSeverity" class="form-select">
+                            <option value="1">Grade 1 — Mild (Vitals stable, minimal telemetry needed)</option>
+                            <option value="2">Grade 2 — Moderate (Standard inpatient supervision)</option>
+                            <option value="3" selected>Grade 3 — Severe (Continuous cardiac/vital telemetry needed)</option>
+                            <option value="4">Grade 4 — Critical (Intensive care ventilator/life-support supervision)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Live Recommendation Results -->
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-cpu text-danger me-1"></i> Top Recommended Available Beds</span>
+                    <span class="badge bg-light text-muted fw-normal" id="matchCountBadge">Matching beds...</span>
+                </h6>
+
+                <div id="recommendationsContainer" class="row g-2">
+                    <!-- Dynamic Recommendation Cards injected by JS -->
+                </div>
+            </div>
+            <div class="modal-footer border-top bg-light">
+                <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                <a href="{{ url_for('admissions_view') }}" class="btn btn-primary rounded-pill px-4">Go to Full Intake Form</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const allocAge = document.getElementById('allocAge');
+    const allocSeverity = document.getElementById('allocSeverity');
+    const allocAdmType = document.getElementById('allocAdmType');
+    const allocDept = document.getElementById('allocDept');
+    const container = document.getElementById('recommendationsContainer');
+    const matchCountBadge = document.getElementById('matchCountBadge');
+
+    function fetchBedRecommendations() {
+        if (!container) return;
+
+        const payload = {
+            age: parseInt(allocAge.value) || 45,
+            severity: parseInt(allocSeverity.value) || 2,
+            admission_type: allocAdmType.value,
+            department: allocDept.value
+        };
+
+        fetch("{{ url_for('api_recommend_bed') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            container.innerHTML = "";
+            matchCountBadge.textContent = `${data.recommendations.length} options evaluated`;
+
+            if (data.recommendations.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-4 text-muted">
+                        <i class="bi bi-exclamation-triangle fs-2 text-warning d-block mb-1"></i>
+                        No available beds currently match in the hospital. Consider transferring stable patients to step-down wards.
+                    </div>
+                `;
+                return;
+            }
+
+            data.recommendations.forEach((rec, idx) => {
+                const col = document.createElement('div');
+                col.className = 'col-md-6';
+                const isTop = idx === 0;
+
+                col.innerHTML = `
+                    <div class="p-3 rounded-4 border ${isTop ? 'border-danger bg-danger-subtle bg-opacity-10 shadow-sm' : 'border bg-light'} h-100">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">${rec.bed_number}</h5>
+                                <span class="badge ${rec.ward_type.includes('ICU') || rec.ward_type.includes('Emergency') || rec.ward_type.includes('CCU') ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary'} x-small">
+                                    ${rec.ward_type} &bull; ${rec.floor}
+                                </span>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge ${rec.match_score >= 85 ? 'bg-success' : (rec.match_score >= 70 ? 'bg-primary' : 'bg-secondary')} rounded-pill px-2 py-1">
+                                    ${rec.match_score}% Match
+                                </span>
+                                <div class="x-small text-muted mt-1">₹${rec.daily_charge}/day</div>
+                            </div>
+                        </div>
+                        <ul class="x-small text-muted ps-3 mb-3">
+                            ${rec.reasons.map(r => `<li>${r}</li>`).join('')}
+                        </ul>
+                        <a href="{{ url_for('admissions_view') }}" class="btn btn-sm ${isTop ? 'btn-danger' : 'btn-outline-primary'} rounded-pill w-100">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Allocate Bed ${rec.bed_number}
+                        </a>
+                    </div>
+                `;
+                container.appendChild(col);
+            });
+        })
+        .catch(err => console.error("Error fetching bed recommendations:", err));
+    }
+
+    [allocAge, allocSeverity, allocAdmType, allocDept].forEach(el => {
+        if (el) {
+            el.addEventListener('change', fetchBedRecommendations);
+            el.addEventListener('input', fetchBedRecommendations);
+        }
+    });
+
+    const modalEl = document.getElementById('aiBedAllocatorModal');
+    if (modalEl) {
+        modalEl.addEventListener('shown.bs.modal', fetchBedRecommendations);
+    }
+});
+</script>
+{% endblock %}
+

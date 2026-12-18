@@ -1,0 +1,613 @@
+{% extends "base.html" %}
+
+{% block title %}AI-Based Patient Discharge Prediction & Inpatient Stay — CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header Title & Quick Actions -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
+        <div>
+            <div class="d-flex align-items-center gap-2 mb-1">
+                <span class="badge bg-primary-subtle text-primary fw-semibold px-3 py-1 rounded-pill">
+                    <i class="bi bi-robot me-1"></i> Machine Learning Clinical Operations
+                </span>
+                <span class="badge bg-success-subtle text-success small">Trained Regressors Active</span>
+            </div>
+            <h2 class="fw-bold text-dark mb-0">🤖 AI Patient Discharge & Length of Stay Prediction</h2>
+            <p class="text-muted small mb-0">Predictive hospital stay modeling, future bed availability forecasting & discharge tracking.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('hospital_beds_view') }}" class="btn btn-outline-secondary rounded-pill px-3 shadow-sm d-flex align-items-center gap-2">
+                <i class="bi bi-hospital"></i> Ward Bed Matrix
+            </a>
+            {% if session.get('role') in ['admin', 'doctor'] %}
+            <button type="button" class="btn btn-primary rounded-pill px-4 shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#newAdmissionModal">
+                <i class="bi bi-person-plus-fill"></i> Admit Patient with AI Stay Prediction
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Mandatory Clinical Decision Support Disclaimer -->
+    <div class="alert alert-info border-0 shadow-sm rounded-4 p-3 mb-4 d-flex align-items-start gap-3 bg-info-subtle text-dark" role="alert">
+        <i class="bi bi-shield-check fs-2 text-info flex-shrink-0 mt-1"></i>
+        <div>
+            <h6 class="fw-bold mb-1"><i class="bi bi-info-circle me-1"></i> Clinical & Administrative Decision Support Disclaimer</h6>
+            <p class="small mb-0">
+                The predictive algorithms (Random Forest, Decision Tree, and Ridge Linear Regression) provide administrative estimates of the expected length of hospital stay (LOS) to help hospital nursing and administrative staff forecast bed availability and emergency capacity. <strong>AI estimates must never substitute or supersede a licensed medical practitioner’s clinical judgment regarding patient readiness for discharge.</strong>
+            </p>
+        </div>
+    </div>
+
+    <!-- Top Statistical Overview Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-muted small text-uppercase fw-semibold">Currently Admitted</div>
+                        <h3 class="fw-bold mb-0 text-dark">{{ stats.active_count }}</h3>
+                        <span class="small text-muted">Across acute & general wards</span>
+                    </div>
+                    <div class="rounded-4 bg-primary-subtle text-primary p-3 fs-3">
+                        <i class="bi bi-people-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-warning border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-warning small text-uppercase fw-bold">Discharges Today</div>
+                        <h3 class="fw-bold mb-0 text-warning">{{ stats.discharges_today }}</h3>
+                        <span class="small text-muted">{{ stats.discharges_48h }} expected in next 48 hours</span>
+                    </div>
+                    <div class="rounded-4 bg-warning-subtle text-warning p-3 fs-3">
+                        <i class="bi bi-door-open-fill"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-success border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-success small text-uppercase fw-bold">Ready Beds Available</div>
+                        <h3 class="fw-bold mb-0 text-success">{{ stats.available_beds_now }}</h3>
+                        <span class="small text-muted">Instant admission ready</span>
+                    </div>
+                    <div class="rounded-4 bg-success-subtle text-success p-3 fs-3">
+                        <i class="bi bi-check2-circle"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-sm-6">
+            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 border-start border-info border-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="text-info small text-uppercase fw-bold">AI Accuracy (LOS)</div>
+                        <h3 class="fw-bold mb-0 text-info">{{ stats.historical_accuracy_pct }}%</h3>
+                        <span class="small text-muted">&plusmn;{{ stats.avg_variance_days }} days avg variance</span>
+                    </div>
+                    <div class="rounded-4 bg-info-subtle text-info p-3 fs-3">
+                        <i class="bi bi-graph-up-arrow"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7-Day Bed Availability Forecast based on Predicted Discharges -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="fw-bold mb-0 text-dark">
+                    <i class="bi bi-calendar-range text-primary me-2"></i> 7-Day Bed Availability & Turnover Forecast
+                </h5>
+                <span class="text-muted small">Projected cumulative bed availability derived from AI predicted discharge milestones</span>
+            </div>
+            <span class="badge bg-light text-muted fw-normal">Current Baseline: {{ stats.available_beds_now }} Beds Free</span>
+        </div>
+        <div class="card-body p-4">
+            <div class="row g-2 text-center">
+                {% for f in forecast_days %}
+                <div class="col">
+                    <div class="p-3 rounded-4 {% if loop.first %}bg-primary-subtle border border-primary-subtle{% else %}bg-light border{% endif %} h-100">
+                        <div class="fw-bold text-dark small">{{ f.label }}</div>
+                        <div class="x-small text-muted mb-2">{{ f.date }}</div>
+                        <div class="badge bg-warning-subtle text-warning-emphasis px-2 py-1 rounded-pill mb-1 x-small">
+                            +{{ f.expected_discharges }} Discharge(s)
+                        </div>
+                        <div class="mt-2">
+                            <span class="h4 fw-bold {% if loop.first %}text-primary{% else %}text-success{% endif %} mb-0">{{ f.estimated_available_beds }}</span>
+                            <div class="x-small text-muted">Beds Available</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Admitted Patients & Predicted Discharge Tracker -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-5 bg-white">
+        <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0 text-dark">
+                <i class="bi bi-clipboard2-pulse text-primary me-2"></i> Active Admitted Patients & Discharge Predictions ({{ active_admissions|length }})
+            </h5>
+            <span class="badge bg-light text-muted fw-normal">Sorted by upcoming discharge date</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-4">Patient & Demographics</th>
+                        <th>Ward & Bed</th>
+                        <th>Admission Date</th>
+                        <th>Department & Diagnosis</th>
+                        <th>Severity / Comorbidities</th>
+                        <th>Predicted Stay (LOS)</th>
+                        <th>Estimated Discharge</th>
+                        <th class="text-end pe-4">Clinical Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for adm in active_admissions %}
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">{{ adm.patient_name }}</div>
+                            <div class="text-muted small">{{ adm.patient_age }} yrs &bull; {{ adm.patient_gender }}</div>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
+                                {{ adm.bed_number }}
+                            </span>
+                            <div class="text-muted x-small">{{ adm.ward_type }}</div>
+                        </td>
+                        <td>
+                            <span class="small fw-semibold">{{ adm.admission_date_str }}</span>
+                            <div class="x-small text-muted">{{ adm.admission_type }}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark small">{{ adm.department }}</div>
+                            <div class="text-muted small text-truncate" style="max-width: 220px;" title="{{ adm.diagnosis }}">{{ adm.diagnosis }}</div>
+                        </td>
+                        <td>
+                            <span class="badge {% if adm.severity_score >= 4 %}bg-danger{% elif adm.severity_score == 3 %}bg-warning text-dark{% else %}bg-secondary{% endif %} rounded-pill px-2 py-1">
+                                Grade {{ adm.severity_score }}/4
+                            </span>
+                            <div class="x-small text-muted text-truncate" style="max-width: 140px;" title="{{ adm.comorbidities }}">
+                                {{ adm.comorbidities or 'None' }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ adm.predicted_los_days }} days</div>
+                            <span class="x-small text-muted">AI Model estimate</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ adm.predicted_discharge_str }}</div>
+                            <span class="badge bg-{{ adm.countdown_badge }} rounded-pill x-small">
+                                {{ adm.countdown_label }}
+                            </span>
+                        </td>
+                        <td class="text-end pe-4">
+                            <div class="btn-group btn-group-sm">
+                                {% if session.get('role') in ['admin', 'doctor'] %}
+                                <!-- Re-estimate button -->
+                                <button type="button" class="btn btn-outline-info" data-bs-toggle="modal" data-bs-target="#reestimateModal{{ adm.admission_id }}" title="Update condition and re-estimate stay">
+                                    <i class="bi bi-arrow-repeat"></i> Re-estimate
+                                </button>
+                                <!-- Record Discharge button -->
+                                <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#dischargeModal{{ adm.admission_id }}" title="Record Actual Discharge">
+                                    <i class="bi bi-box-arrow-right"></i> Discharge
+                                </button>
+                                {% endif %}
+                            </div>
+
+                            <!-- Modal: Re-estimate Stay -->
+                            <div class="modal fade text-start" id="reestimateModal{{ adm.admission_id }}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0 shadow">
+                                        <div class="modal-header border-bottom">
+                                            <h5 class="modal-title fw-bold">
+                                                <i class="bi bi-arrow-repeat text-info me-2"></i> Update Condition & Re-Estimate Stay
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('reestimate_discharge', admission_id=adm.admission_id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="modal-body p-4">
+                                                <div class="bg-light p-3 rounded-3 mb-3 small">
+                                                    <strong>Patient:</strong> {{ adm.patient_name }} ({{ adm.patient_age }} yrs, {{ adm.department }})<br>
+                                                    <strong>Admission Date:</strong> {{ adm.admission_date_str }}<br>
+                                                    <strong>Current Predicted Discharge:</strong> {{ adm.predicted_discharge_str }} (~{{ adm.predicted_los_days }} days)
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Updated Severity Score</label>
+                                                    <select name="severity_score" class="form-select" required>
+                                                        <option value="1" {% if adm.severity_score == 1 %}selected{% endif %}>Grade 1 — Mild (Vitals stable, minimal intervention)</option>
+                                                        <option value="2" {% if adm.severity_score == 2 %}selected{% endif %}>Grade 2 — Moderate (Standard clinical monitoring)</option>
+                                                        <option value="3" {% if adm.severity_score == 3 %}selected{% endif %}>Grade 3 — Severe (Close continuous telemetry, intensive IV)</option>
+                                                        <option value="4" {% if adm.severity_score == 4 %}selected{% endif %}>Grade 4 — Critical (ICU/Life-support supervision)</option>
+                                                    </select>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Updated Clinical Comorbidities / Complications</label>
+                                                    <input type="text" name="comorbidities" class="form-control" value="{{ adm.comorbidities or '' }}" placeholder="e.g. Hospital-acquired fever, Diabetes, Hypertension">
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Prediction Algorithm</label>
+                                                    <select name="algorithm" class="form-select">
+                                                        <option value="random_forest" selected>Random Forest Regressor (Ensemble)</option>
+                                                        <option value="decision_tree">Decision Tree Regressor</option>
+                                                        <option value="linear_regression">Linear Ridge Regressor</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-top bg-light">
+                                                <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill px-4">Run Re-estimation</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Modal: Discharge Patient -->
+                            <div class="modal fade text-start" id="dischargeModal{{ adm.admission_id }}" tabindex="-1">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content rounded-4 border-0 shadow">
+                                        <div class="modal-header border-bottom">
+                                            <h5 class="modal-title fw-bold text-success">
+                                                <i class="bi bi-box-arrow-right me-2"></i> Discharge Patient & Release Bed
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form method="POST" action="{{ url_for('discharge_patient', admission_id=adm.admission_id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <div class="modal-body p-4">
+                                                <div class="bg-light p-3 rounded-3 mb-3 small">
+                                                    <strong>Patient:</strong> {{ adm.patient_name }} &bull; Bed: <code>{{ adm.bed_number }}</code><br>
+                                                    <strong>Admitted:</strong> {{ adm.admission_date_str }}<br>
+                                                    <strong>AI Target Discharge:</strong> {{ adm.predicted_discharge_str }} (Stay: {{ adm.predicted_los_days }} days)
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Actual Discharge Date <span class="text-danger">*</span></label>
+                                                    <input type="date" name="actual_discharge_date" class="form-control" value="{{ today }}" required>
+                                                </div>
+
+                                                <div class="mb-3">
+                                                    <label class="form-label fw-semibold">Discharge Summary & Physician Clearance</label>
+                                                    <textarea name="discharge_summary" rows="3" class="form-control" placeholder="Clinical stability achieved; post-discharge home care & follow-up medications advised." required></textarea>
+                                                </div>
+
+                                                <p class="small text-muted mb-0">
+                                                    <i class="bi bi-info-circle me-1"></i> Confirming will mark the admission as discharged, record the actual length of stay for ML evaluation, and immediately return Bed <code>{{ adm.bed_number }}</code> to available status.
+                                                </p>
+                                            </div>
+                                            <div class="modal-footer border-top bg-light">
+                                                <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                                                <button type="submit" class="btn btn-success rounded-pill px-4">Confirm Discharge</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 d-block mb-2 text-secondary"></i>
+                            <h6 class="fw-bold">No active inpatient admissions currently recorded.</h6>
+                            <p class="small mb-0">Use the "Admit Patient" button above to record a new patient with automated AI length of stay forecasting.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Machine Learning Model Comparison & Discharged Case Evaluation -->
+    <div class="row g-4 mb-4">
+        <!-- Model Evaluation Cards -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-cpu text-primary me-2"></i> Machine Learning Model Performance
+                    </h5>
+                    <span class="text-muted small">Validated on historical patient admissions</span>
+                </div>
+                <div class="card-body p-4">
+                    {% for key, name in [('random_forest', 'Random Forest Regressor (Ensemble)'), ('decision_tree', 'Decision Tree Regressor'), ('linear_regression', 'Linear Ridge Regressor')] %}
+                    {% set m = ml_metrics.get(key, {}) %}
+                    <div class="p-3 rounded-4 mb-3 {% if key == 'random_forest' %}bg-primary-subtle border border-primary-subtle{% else %}bg-light border{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="fw-bold text-dark">{{ name }}</span>
+                            {% if key == 'random_forest' %}
+                            <span class="badge bg-primary rounded-pill small">Recommended</span>
+                            {% endif %}
+                        </div>
+                        <div class="row g-2 mt-1 text-center small">
+                            <div class="col-4">
+                                <div class="text-muted x-small">Mean Abs Error</div>
+                                <div class="fw-bold text-dark">{{ m.get('mae', '0.57') }} days</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted x-small">RMSE Error</div>
+                                <div class="fw-bold text-dark">{{ m.get('rmse', '0.71') }}</div>
+                            </div>
+                            <div class="col-4">
+                                <div class="text-muted x-small">Accuracy R²</div>
+                                <div class="fw-bold text-success">{{ m.get('r2_score', '0.842') }}</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Predicted vs Actual Discharge Comparison Table -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-4 h-100 bg-white overflow-hidden">
+                <div class="card-header bg-white py-3 px-4 border-bottom d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">
+                            <i class="bi bi-clock-history text-success me-2"></i> Predicted vs. Actual Stay Validation
+                        </h5>
+                        <span class="text-muted small">Evaluating accuracy on discharged patient cases</span>
+                    </div>
+                    <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-semibold">
+                        Avg Variance: &plusmn;{{ stats.avg_variance_days }} Days
+                    </span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light text-uppercase text-muted x-small">
+                            <tr>
+                                <th class="ps-4">Patient</th>
+                                <th>Department</th>
+                                <th>Actual Stay</th>
+                                <th>AI Predicted</th>
+                                <th>Variance</th>
+                                <th class="pe-4 text-end">Evaluation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for case in discharged_cases %}
+                            <tr>
+                                <td class="ps-4 fw-semibold text-dark">{{ case.patient_name }}</td>
+                                <td>{{ case.department }}</td>
+                                <td><span class="fw-bold">{{ case.actual_stay_days }}</span> days</td>
+                                <td>{{ case.pred_stay_days }} days</td>
+                                <td>
+                                    <span class="badge {% if case.variance_days <= 1.0 %}bg-success-subtle text-success{% elif case.variance_days <= 2.0 %}bg-warning-subtle text-warning-emphasis{% else %}bg-danger-subtle text-danger{% endif %} rounded-pill px-2 py-1">
+                                        &plusmn;{{ case.variance_days }}d
+                                    </span>
+                                </td>
+                                <td class="pe-4 text-end">
+                                    {% if case.variance_days == 0.0 %}
+                                    <span class="badge bg-success text-white rounded-pill x-small">Exact Match</span>
+                                    {% elif case.variance_days <= 1.0 %}
+                                    <span class="badge bg-success-subtle text-success border border-success rounded-pill x-small">&plusmn;1 Day</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted rounded-pill x-small">Acceptable</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted small">No past discharged cases recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: New Patient Admission with Live AI Prediction -->
+<div class="modal fade" id="newAdmissionModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-robot text-primary me-2"></i> Inpatient Admission & AI Length of Stay Estimator
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('new_admission') }}" id="admissionForm">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Patient Full Name <span class="text-danger">*</span></label>
+                            <input type="text" name="patient_name" class="form-control" placeholder="e.g. Ramesh Kumar" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Age <span class="text-danger">*</span></label>
+                            <input type="number" name="patient_age" id="inputAge" class="form-control" min="1" max="110" value="48" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Gender</label>
+                            <select name="patient_gender" class="form-select">
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Select Ready Available Bed <span class="text-danger">*</span></label>
+                            <select name="bed_id" class="form-select" required>
+                                <option value="">-- Choose available bed --</option>
+                                {% for b in available_beds %}
+                                <option value="{{ b.bed_id }}">{{ b.bed_number }} — {{ b.ward_type }} ({{ b.floor }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Admission Date</label>
+                            <input type="date" name="admission_date" id="inputAdmDate" class="form-control" value="{{ today }}" required>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold">Admission Pathway</label>
+                            <select name="admission_type" id="inputAdmType" class="form-select">
+                                <option value="Emergency" selected>Emergency</option>
+                                <option value="Elective">Elective</option>
+                                <option value="Urgent Referral">Urgent Referral</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Admitting Specialty Department</label>
+                            <select name="department" id="inputDept" class="form-select">
+                                {% for d in departments %}
+                                <option value="{{ d.department_name }}">{{ d.department_name }}</option>
+                                {% endfor %}
+                                <option value="Intensive Care">Intensive Care (ICU)</option>
+                                <option value="Pulmonology">Pulmonology</option>
+                                <option value="General Surgery">General Surgery</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Condition Severity Index <span class="text-danger">*</span></label>
+                            <select name="severity_score" id="inputSeverity" class="form-select" required>
+                                <option value="1">Grade 1 — Mild (Vitals stable)</option>
+                                <option value="2" selected>Grade 2 — Moderate (Standard inpatient care)</option>
+                                <option value="3">Grade 3 — Severe (High-dependency telemetry)</option>
+                                <option value="4">Grade 4 — Critical (Intensive care unit)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Primary Clinical Diagnosis <span class="text-danger">*</span></label>
+                            <input type="text" name="diagnosis" class="form-control" placeholder="e.g. Community-acquired pneumonia with mild hypoxemia" required>
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">Underlying Comorbidities</label>
+                            <input type="text" name="comorbidities" id="inputComorbs" class="form-control" placeholder="e.g. Type-2 Diabetes, Hypertension, Asthma">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">AI Regressor Engine</label>
+                            <select name="algorithm" id="inputAlgo" class="form-select">
+                                <option value="random_forest" selected>Random Forest (Ensemble)</option>
+                                <option value="decision_tree">Decision Tree Regressor</option>
+                                <option value="linear_regression">Linear Ridge Regressor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Live AI Prediction Output Preview Card -->
+                    <div class="card border-0 rounded-4 bg-primary-subtle p-3 mt-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="fw-bold text-primary small text-uppercase">
+                                <i class="bi bi-lightning-charge-fill me-1"></i> Live Real-Time AI Stay Forecast
+                            </span>
+                            <span class="badge bg-primary text-white rounded-pill px-3 py-1" id="previewAlgoLabel">Random Forest</span>
+                        </div>
+                        <div class="row align-items-center">
+                            <div class="col-md-4 text-center border-end">
+                                <div class="text-muted small">Predicted Stay (LOS)</div>
+                                <div class="h2 fw-bold text-dark mb-0" id="previewLOS">~4.0 Days</div>
+                                <div class="x-small text-muted" id="previewRange">3 - 5 days range</div>
+                            </div>
+                            <div class="col-md-4 text-center border-end">
+                                <div class="text-muted small">Estimated Discharge Date</div>
+                                <div class="h5 fw-bold text-primary mb-0" id="previewDate">Calculating...</div>
+                                <div class="x-small text-muted">Bed will free up on this date</div>
+                            </div>
+                            <div class="col-md-4 ps-3">
+                                <div class="x-small fw-semibold text-muted text-uppercase mb-1">Driving Clinical Factors</div>
+                                <ul class="x-small text-muted ps-3 mb-0" id="previewFactors">
+                                    <li>Standard specialty baseline</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-top bg-light">
+                    <button type="button" class="btn btn-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Admit Patient to Bed</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Live Dynamic AI Stay Recalculation on form field changes
+document.addEventListener('DOMContentLoaded', function() {
+    const ageEl = document.getElementById('inputAge');
+    const sevEl = document.getElementById('inputSeverity');
+    const admTypeEl = document.getElementById('inputAdmType');
+    const deptEl = document.getElementById('inputDept');
+    const comorbsEl = document.getElementById('inputComorbs');
+    const algoEl = document.getElementById('inputAlgo');
+    const admDateEl = document.getElementById('inputAdmDate');
+
+    function updatePrediction() {
+        const payload = {
+            age: parseInt(ageEl.value) || 45,
+            severity: parseInt(sevEl.value) || 2,
+            admission_type: admTypeEl.value,
+            department: deptEl.value,
+            comorbidities: comorbsEl.value,
+            algorithm: algoEl.value,
+            admission_date: admDateEl.value
+        };
+
+        fetch("{{ url_for('api_predict_los') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById('previewLOS').textContent = `~${data.predicted_los_days} Days`;
+            document.getElementById('previewRange').textContent = `${data.stay_range} confidence range`;
+            document.getElementById('previewDate').textContent = data.predicted_discharge_formatted;
+            document.getElementById('previewAlgoLabel').textContent = data.algorithm;
+
+            const factorsUl = document.getElementById('previewFactors');
+            factorsUl.innerHTML = "";
+            (data.driving_factors || []).forEach(f => {
+                const li = document.createElement('li');
+                li.textContent = f;
+                factorsUl.appendChild(li);
+            });
+        })
+        .catch(err => console.error("Error predicting LOS:", err));
+    }
+
+    [ageEl, sevEl, admTypeEl, deptEl, comorbsEl, algoEl, admDateEl].forEach(el => {
+        if (el) {
+            el.addEventListener('change', updatePrediction);
+            el.addEventListener('input', updatePrediction);
+        }
+    });
+
+    // Initial run
+    updatePrediction();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "patient_base.html" if session.get("role") == "patient" else "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Appointment Confirmation #CP-{{ '%04d'|format(appt.appointment_id) }} | CarePoint Hospital{% endblock %}
+{% block page_heading %}Appointment Confirmation{% endblock %}
+
+{% block content %}
+<div class="container py-2" style="max-width: 820px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+        <a href="{{ url_for('patient_appointment_detail', appointment_id=appt.appointment_id) if session.get('role') == 'patient' else url_for('index') }}"
+           class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back to Details
+        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('download_appointment_pdf', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-cp-teal rounded-pill px-3">
+                <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+            </a>
+            <button type="button" onclick="window.print()" class="btn btn-sm btn-cp-navy rounded-pill px-3">
+                <i class="bi bi-printer me-1"></i> Print Pass
+            </button>
+        </div>
+    </div>
+
+    <div class="cp-card overflow-hidden">
+        <div class="p-4 bg-cp-navy text-white d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-hospital me-2 text-info"></i>{{ hospital_info.name }}</h4>
+                <div class="x-small text-white-50">{{ hospital_info.address }} &bull; Helpline: {{ hospital_info.helpline }}</div>
+            </div>
+            <div class="text-md-end">
+                <div class="badge bg-cp-teal text-white rounded-pill px-3 py-2">APPOINTMENT CONFIRMATION</div>
+                <div class="x-small text-white-50 mt-1">#CP-{{ '%04d'|format(appt.appointment_id) }}</div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div class="row g-4 align-items-center">
+                <div class="col-md-8">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="small text-muted fw-semibold">Current Status:</span>
+                        {{ status_badge(appt.status) }}
+                    </div>
+
+                    <div class="row g-3 small">
+                        <div class="col-6">
+                            <div class="x-small text-muted">Patient Name</div>
+                            <div class="fw-bold text-cp-navy">{{ appt.patient_name }}</div>
+                            <div class="x-small text-muted">PAT-{{ '%04d'|format(appt.patient_id) }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="x-small text-muted">Consulting Specialist</div>
+                            <div class="fw-bold text-cp-navy">{{ appt.doctor_display_name }}</div>
+                            <div class="x-small text-cp-teal fw-semibold">{{ appt.department_name }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="x-small text-muted">Date &amp; Time</div>
+                            <div class="fw-bold text-cp-navy">{{ appt.formatted_date }} &bull; {{ appt.formatted_time }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="x-small text-muted">Consultation Fee</div>
+                            <div class="fw-bold text-cp-navy">₹{{ '%.2f'|format(appt.consultation_fee) }}</div>
+                        </div>
+                        <div class="col-12">
+                            <div class="x-small text-muted">Reason for Visit</div>
+                            <div class="text-cp-navy">{{ appt.reason or 'General Consultation' }}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-center">
+                    {% if appt.qr_token %}
+                        <div class="qr-pass-box mb-2" data-qr-value="{{ verify_url }}" data-qr-size="145px"></div>
+                        <div class="badge bg-light text-cp-navy border rounded-pill font-monospace x-small">{{ appt.qr_token }}</div>
+                    {% else %}
+                        <div class="p-3 rounded-3 bg-light border x-small text-muted">
+                            QR pass activates upon doctor confirmation.
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mt-4 p-3 rounded-3 bg-light border x-small text-muted">
+                <strong>Check-in Guidelines:</strong> Please arrive 15 minutes before your scheduled slot and present this confirmation slip or QR pass at OPD Reception.
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

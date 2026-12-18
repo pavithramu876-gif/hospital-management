@@ -1,0 +1,277 @@
+{% from "_macros.html" import csrf_input, status_badge %}
+
+<!-- Filter Toolbar -->
+<div class="p-3 bg-light border-bottom">
+    <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text"
+                       id="apptSearchInput"
+                       class="form-control border-start-0"
+                       placeholder="Search doctor, department, reason, or #ID..."
+                       value="{{ search_q|default('') }}">
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <select id="apptStatusFilter" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="confirmed" {% if status_filter == 'confirmed' %}selected{% endif %}>Confirmed</option>
+                <option value="pending" {% if status_filter == 'pending' %}selected{% endif %}>Pending</option>
+                <option value="completed" {% if status_filter == 'completed' %}selected{% endif %}>Completed</option>
+                <option value="cancelled" {% if status_filter == 'cancelled' %}selected{% endif %}>Cancelled</option>
+                <option value="rejected" {% if status_filter == 'rejected' %}selected{% endif %}>Declined</option>
+            </select>
+        </div>
+        <div class="col-md-3 col-6">
+            <input type="date" id="apptDateFilter" class="form-control form-control-sm" value="{{ date_filter|default('') }}" aria-label="Filter by date">
+        </div>
+        <div class="col-md-1 d-grid">
+            <button type="button" id="apptFilterReset" class="btn btn-sm btn-outline-secondary" title="Clear filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Appointments Table -->
+<div class="table-responsive">
+    <table class="table table-hover align-middle mb-0" id="appointmentsTable">
+        <thead>
+            <tr>
+                <th class="ps-4">Doctor &amp; Specialization</th>
+                <th>Date &amp; Time</th>
+                <th>Reason for Consultation</th>
+                <th>Estimated Wait</th>
+                <th>Status</th>
+                <th class="text-end pe-4">Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for appt in appointments %}
+                <tr class="appt-row"
+                    data-search="{{ (appt.doctor_display_name ~ ' ' ~ appt.department_name ~ ' ' ~ (appt.reason or '') ~ ' cp-' ~ ('%04d'|format(appt.appointment_id)))|lower }}"
+                    data-status="{{ appt.status }}"
+                    data-date="{{ appt.appointment_date }}">
+                    <td class="ps-4">
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="avatar-circle-sm bg-cp-teal-soft fw-bold small">
+                                {{ appt.doctor_display_name|initials }}
+                            </div>
+                            <div>
+                                <div class="fw-bold text-cp-navy small">{{ appt.doctor_display_name }}</div>
+                                <div class="x-small text-muted">{{ appt.department_name }} &bull; #CP-{{ '%04d'|format(appt.appointment_id) }}</div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>
+                        <div class="fw-semibold text-cp-navy small">{{ appt.formatted_date }}</div>
+                        <div class="x-small text-muted"><i class="bi bi-clock me-1"></i>{{ appt.formatted_time }}</div>
+                    </td>
+
+                    <td style="max-width: 240px;">
+                        <span class="small text-secondary d-inline-block text-truncate" style="max-width: 230px;" title="{{ appt.reason or 'General Consultation' }}">
+                            {{ appt.reason or 'General Consultation' }}
+                        </span>
+                    </td>
+
+                    <td>
+                        {% if appt.is_upcoming and appt.estimated_wait_mins is not none %}
+                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle rounded-pill px-2 py-1 x-small">
+                                <i class="bi bi-hourglass-split me-1"></i>~{{ appt.estimated_wait_mins }} mins ({{ appt.patients_ahead }} ahead)
+                            </span>
+                        {% elif appt.status == 'completed' %}
+                            <span class="x-small text-muted"><i class="bi bi-check2-all text-success me-1"></i>Completed</span>
+                        {% else %}
+                            <span class="x-small text-muted">—</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ status_badge(appt.status) }}</td>
+
+                    <td class="text-end pe-4">
+                        <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                            <a href="{{ url_for('patient_appointment_detail', appointment_id=appt.appointment_id) }}"
+                               class="btn btn-sm btn-outline-cp-navy rounded-pill px-2 py-1 x-small"
+                               title="View Details">
+                                <i class="bi bi-eye"></i> Details
+                            </a>
+
+                            <a href="{{ url_for('download_appointment_pdf', appointment_id=appt.appointment_id) }}"
+                               class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 x-small"
+                               title="Download Confirmation PDF">
+                                <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                            </a>
+
+                            {% if appt.status == 'confirmed' and appt.qr_token %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-success rounded-pill px-2 py-1 x-small"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#qrPassModal{{ appt.appointment_id }}"
+                                        title="Show QR Pass">
+                                    <i class="bi bi-qr-code"></i> Pass
+                                </button>
+                            {% endif %}
+
+                            {% if appt.is_upcoming %}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1 x-small"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#rescheduleModal{{ appt.appointment_id }}"
+                                        title="Reschedule">
+                                    <i class="bi bi-calendar2-event"></i> Reschedule
+                                </button>
+                                <form method="POST"
+                                      action="{{ url_for('cancel_appointment', appointment_id=appt.appointment_id) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('Cancel appointment #CP-{{ '%04d'|format(appt.appointment_id) }} with {{ appt.doctor_display_name }}?');">
+                                    {{ csrf_input() }}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2 py-1 x-small" title="Cancel Appointment">
+                                        <i class="bi bi-x-circle"></i> Cancel
+                                    </button>
+                                </form>
+                            {% elif appt.status == 'completed' %}
+                                <a href="{{ url_for('patient_feedback') }}?appointment_id={{ appt.appointment_id }}"
+                                   class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2 py-1 x-small"
+                                   title="Rate Consultation">
+                                    <i class="bi bi-star"></i> Rate
+                                </a>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+            {% else %}
+                <tr id="emptyApptsDbRow">
+                    <td colspan="6" class="text-center py-5">
+                        <i class="bi bi-calendar-x fs-1 text-muted d-block mb-2"></i>
+                        <h6 class="fw-bold text-cp-navy">No appointments found</h6>
+                        <p class="text-muted small mb-3">Book a consultation with one of our specialists to get started.</p>
+                        <a href="{{ url_for('doctors') }}" class="btn btn-cp-teal btn-sm rounded-pill px-4">Find a Doctor</a>
+                    </td>
+                </tr>
+            {% endfor %}
+            <tr id="noFilterMatchRow" class="d-none">
+                <td colspan="6" class="text-center py-4 text-muted small">
+                    No appointments match your current search or filter criteria.
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- Modals for Reschedule & QR Pass -->
+{% for appt in appointments %}
+    {% if appt.is_upcoming %}
+    <div class="modal fade" id="rescheduleModal{{ appt.appointment_id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-4 shadow">
+                <form method="POST" action="{{ url_for('reschedule_appointment', appointment_id=appt.appointment_id) }}">
+                    {{ csrf_input() }}
+                    <div class="modal-header bg-cp-navy text-white border-0 rounded-top-4">
+                        <h6 class="modal-title fw-bold">
+                            <i class="bi bi-calendar2-event me-2 text-info"></i>Reschedule #CP-{{ '%04d'|format(appt.appointment_id) }}
+                        </h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <p class="small text-muted mb-3">
+                            Doctor: <strong class="text-cp-navy">{{ appt.doctor_display_name }}</strong> ({{ appt.department_name }})
+                        </p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">New Date</label>
+                                <input type="date" name="appointment_date" data-min-today="true" class="form-control" value="{{ appt.appointment_date }}" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">New Time</label>
+                                <input type="time" name="appointment_time" class="form-control" value="{{ appt.appointment_time_raw }}" required>
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Reason for Visit</label>
+                            <textarea name="reason" class="form-control" rows="2" required>{{ appt.reason }}</textarea>
+                        </div>
+                        <div class="x-small text-muted">
+                            <i class="bi bi-info-circle me-1"></i>Rescheduling updates your slot against live doctor availability and sends it for confirmation.
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-cp-teal rounded-pill px-4">Save New Schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if appt.status == 'confirmed' and appt.qr_token %}
+    <div class="modal fade" id="qrPassModal{{ appt.appointment_id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 rounded-4 shadow text-center">
+                <div class="modal-header bg-cp-navy text-white border-0 rounded-top-4">
+                    <h6 class="modal-title fw-bold"><i class="bi bi-qr-code-scan me-2 text-info"></i>QR Appointment Pass</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="qr-pass-box mb-3" data-qr-value="{{ url_for('verify_appointment_pass', qr_token=appt.qr_token, _external=True) }}" data-qr-size="150px"></div>
+                    <div class="fw-bold text-cp-navy">{{ appt.doctor_display_name }}</div>
+                    <div class="x-small text-muted mb-2">{{ appt.formatted_date }} &bull; {{ appt.formatted_time }}</div>
+                    <div class="badge bg-light text-cp-navy border px-3 py-2 rounded-pill font-monospace">{{ appt.qr_token }}</div>
+                </div>
+                <div class="modal-footer border-0 pt-0 justify-content-center">
+                    <a href="{{ url_for('appointment_confirmation_view', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+                        Print Pass
+                    </a>
+                    <a href="{{ url_for('download_appointment_pdf', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-cp-teal rounded-pill px-3">
+                        Download PDF
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+{% endfor %}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const searchInput = document.getElementById("apptSearchInput");
+    const statusFilter = document.getElementById("apptStatusFilter");
+    const dateFilter = document.getElementById("apptDateFilter");
+    const resetBtn = document.getElementById("apptFilterReset");
+    const rows = document.querySelectorAll("#appointmentsTable tbody tr.appt-row");
+    const noMatchRow = document.getElementById("noFilterMatchRow");
+
+    function filterAppointments() {
+        const q = (searchInput?.value || "").trim().toLowerCase();
+        const st = (statusFilter?.value || "").trim().toLowerCase();
+        const dt = (dateFilter?.value || "").trim();
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            const matchesQ = !q || (row.dataset.search || "").includes(q);
+            const matchesSt = !st || row.dataset.status === st;
+            const matchesDt = !dt || row.dataset.date === dt;
+            const show = matchesQ && matchesSt && matchesDt;
+            row.classList.toggle("d-none", !show);
+            if (show) visibleCount++;
+        });
+
+        if (noMatchRow && rows.length > 0) {
+            noMatchRow.classList.toggle("d-none", visibleCount > 0);
+        }
+    }
+
+    searchInput?.addEventListener("input", filterAppointments);
+    statusFilter?.addEventListener("change", filterAppointments);
+    dateFilter?.addEventListener("change", filterAppointments);
+    resetBtn?.addEventListener("click", function () {
+        if (searchInput) searchInput.value = "";
+        if (statusFilter) statusFilter.value = "";
+        if (dateFilter) dateFilter.value = "";
+        filterAppointments();
+    });
+    filterAppointments();
+});
+</script>

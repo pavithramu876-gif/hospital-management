@@ -1,0 +1,232 @@
+{% extends "patient_base.html" %}
+{% from "_macros.html" import csrf_input, status_badge %}
+
+{% block title %}Appointment #CP-{{ '%04d'|format(appt.appointment_id) }} | CarePoint Hospital{% endblock %}
+{% block page_heading %}Appointment Details{% endblock %}
+
+{% block portal_content %}
+<div class="mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2 no-print">
+    <a href="{{ url_for('patient_appointments') }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+        <i class="bi bi-arrow-left me-1"></i> Back to Appointments
+    </a>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('download_appointment_pdf', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-cp-navy rounded-pill px-3">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF Confirmation
+        </a>
+        <a href="{{ url_for('appointment_confirmation_view', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+            <i class="bi bi-printer me-1"></i> Print Confirmation
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Core Details & Consultation Notes / Prescriptions -->
+    <div class="col-lg-8">
+        <div class="cp-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom mb-3">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="doctor-avatar-circle">{{ appt.doctor_display_name|initials }}</div>
+                    <div>
+                        <span class="x-small text-muted text-uppercase fw-bold">Appointment #CP-{{ '%04d'|format(appt.appointment_id) }}</span>
+                        <h4 class="fw-bold text-cp-navy mb-0">{{ appt.doctor_display_name }}</h4>
+                        <div class="small text-cp-teal fw-semibold">{{ appt.department_name }} &bull; {{ appt.qualification }}</div>
+                    </div>
+                </div>
+                <div>{{ status_badge(appt.status) }}</div>
+            </div>
+
+            <div class="row g-3 mb-3">
+                <div class="col-sm-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                        <div class="x-small text-muted">Appointment Date</div>
+                        <div class="fw-bold text-cp-navy">{{ appt.formatted_date }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                        <div class="x-small text-muted">Appointment Time</div>
+                        <div class="fw-bold text-cp-navy">{{ appt.formatted_time }}</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="p-3 rounded-3 bg-light border h-100">
+                        <div class="x-small text-muted">Consultation Fee</div>
+                        <div class="fw-bold text-cp-navy">₹{{ '%.2f'|format(appt.consultation_fee) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-3 rounded-3 bg-light border mb-3">
+                <div class="x-small text-muted fw-bold text-uppercase mb-1">Reason for Consultation</div>
+                <p class="small text-cp-navy mb-0">{{ appt.reason or 'General Consultation' }}</p>
+            </div>
+
+            {% if appt.is_upcoming and appt.estimated_wait_mins is not none %}
+                <div class="alert alert-info border-0 d-flex align-items-center gap-2 mb-0">
+                    <i class="bi bi-hourglass-split fs-5"></i>
+                    <div class="small">
+                        <strong>Live Queue Estimate:</strong> {{ appt.patients_ahead }} patient(s) ahead &bull;
+                        Estimated waiting delay: <strong>~{{ appt.estimated_wait_mins }} minutes</strong>.
+                    </div>
+                </div>
+            {% endif %}
+
+            {% if appt.consultation_notes %}
+                <div class="p-3 rounded-3 border bg-white mt-3">
+                    <div class="x-small text-cp-teal fw-bold text-uppercase mb-1">
+                        <i class="bi bi-journal-medical me-1"></i>Doctor Consultation Notes
+                    </div>
+                    <p class="small text-cp-navy mb-0">{{ appt.consultation_notes }}</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Prescriptions for this appointment -->
+        <div class="cp-card p-4 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-cp-navy mb-0">
+                    <i class="bi bi-capsule-pill me-2 text-cp-teal"></i>Prescribed Medicines ({{ appt.medicines_count }})
+                </h6>
+                {% if appt.medicines_count > 0 %}
+                    <a href="{{ url_for('view_patient_prescription', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+                        <i class="bi bi-printer me-1"></i> View Prescription Slip
+                    </a>
+                {% endif %}
+            </div>
+            {% if appt.prescriptions %}
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Qty</th>
+                                <th>Dosage</th>
+                                <th>Duration</th>
+                                <th>Instructions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for med in appt.prescriptions %}
+                                <tr>
+                                    <td class="fw-semibold small text-cp-navy">{{ med.medicine_name }}</td>
+                                    <td class="small">{{ med.quantity }} {{ med.unit_type }}</td>
+                                    <td class="small">{{ med.dosage }}</td>
+                                    <td class="small">{{ med.duration_days }} days</td>
+                                    <td class="x-small text-muted">{{ med.instructions }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="small text-muted mb-0">No prescriptions recorded for this consultation.</p>
+            {% endif %}
+        </div>
+
+        <!-- Reschedule / Cancel if Upcoming -->
+        {% if appt.is_upcoming %}
+        <div class="cp-card p-4">
+            <h6 class="fw-bold text-cp-navy mb-3"><i class="bi bi-calendar2-event me-2 text-cp-teal"></i>Reschedule or Cancel Appointment</h6>
+            <form method="POST" action="{{ url_for('reschedule_appointment', appointment_id=appt.appointment_id) }}" class="mb-3">
+                {{ csrf_input() }}
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">New Date</label>
+                        <input type="date" name="appointment_date" data-min-today="true" class="form-control" value="{{ appt.appointment_date }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">New Time</label>
+                        <input type="time" name="appointment_time" class="form-control" value="{{ appt.appointment_time_raw }}" required>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="submit" class="btn btn-cp-teal w-100 rounded-pill">
+                            <i class="bi bi-check2-circle me-1"></i> Reschedule
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label small fw-semibold">Reason for Visit</label>
+                    <input type="text" name="reason" class="form-control" value="{{ appt.reason }}" required>
+                </div>
+                {% if availabilities %}
+                    <div class="mt-3">
+                        <div class="x-small text-muted fw-semibold mb-1">Doctor's Upcoming OPD Windows:</div>
+                        <div class="d-flex flex-wrap gap-1">
+                            {% for av in availabilities[:6] %}
+                                <span class="badge bg-light text-dark border x-small">{{ av.available_date|fmt_date }} ({{ av.start_time|fmt_time }} – {{ av.end_time|fmt_time }})</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
+            </form>
+
+            <hr>
+            <form method="POST" action="{{ url_for('cancel_appointment', appointment_id=appt.appointment_id) }}"
+                  onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
+                {{ csrf_input() }}
+                <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-4">
+                    <i class="bi bi-x-circle me-1"></i> Cancel This Appointment
+                </button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: QR Appointment Pass & Feedback -->
+    <div class="col-lg-4">
+        <div class="cp-card p-4 text-center mb-4">
+            <h6 class="fw-bold text-cp-navy mb-2">
+                <i class="bi bi-qr-code-scan me-2 text-cp-teal"></i>QR Appointment Pass
+            </h6>
+            {% if appt.status == 'confirmed' and appt.qr_token %}
+                <div class="qr-pass-box my-3" data-qr-value="{{ verify_url }}" data-qr-size="160px"></div>
+                <div class="badge bg-light text-cp-navy border px-3 py-2 rounded-pill font-monospace mb-2">
+                    {{ appt.qr_token }}
+                </div>
+                <p class="x-small text-muted mb-2">
+                    Present this QR pass at CarePoint OPD reception for fast digital check-in.
+                </p>
+                {% if appt.checked_in %}
+                    <div class="badge bg-success-subtle text-success rounded-pill px-3 py-2">
+                        <i class="bi bi-check-circle-fill me-1"></i> Checked In at Reception
+                    </div>
+                {% else %}
+                    <a href="{{ url_for('verify_appointment_pass', qr_token=appt.qr_token) }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+                        Open Pass Verification View
+                    </a>
+                {% endif %}
+            {% elif appt.status == 'pending' %}
+                <div class="p-4 rounded-3 bg-light border my-2">
+                    <i class="bi bi-hourglass-split fs-2 text-warning d-block mb-2"></i>
+                    <div class="small fw-semibold text-cp-navy">Pass Generated on Confirmation</div>
+                    <p class="x-small text-muted mb-0 mt-1">Once the doctor confirms your slot, your scannable QR Appointment Pass will appear here.</p>
+                </div>
+            {% else %}
+                <div class="p-4 rounded-3 bg-light border my-2">
+                    <i class="bi bi-info-circle fs-2 text-muted d-block mb-2"></i>
+                    <div class="small text-muted">QR Pass is active for confirmed upcoming visits.</div>
+                </div>
+            {% endif %}
+        </div>
+
+        {% if appt.status == 'completed' %}
+        <div class="cp-card p-4">
+            <h6 class="fw-bold text-cp-navy mb-2">
+                <i class="bi bi-star-fill text-warning me-2"></i>Consultation Feedback
+            </h6>
+            {% if appt.feedback %}
+                <p class="small text-muted mb-2">You rated this consultation:</p>
+                <div class="small mb-1">Doctor Rating: <strong>{{ appt.feedback.doctor_rating }}/5</strong></div>
+                <div class="small mb-3">Hospital Rating: <strong>{{ appt.feedback.hospital_rating }}/5</strong></div>
+                <a href="{{ url_for('patient_feedback') }}" class="btn btn-sm btn-outline-cp-navy rounded-pill w-100">Update Feedback</a>
+            {% else %}
+                <p class="small text-muted mb-3">How was your consultation with {{ appt.doctor_display_name }}?</p>
+                <a href="{{ url_for('patient_feedback') }}?appointment_id={{ appt.appointment_id }}" class="btn btn-sm btn-cp-teal rounded-pill w-100">
+                    Rate This Visit
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "patient_base.html" %}
+
+{% block title %}My Appointments | CarePoint Hospital{% endblock %}
+{% block page_heading %}Appointment Management{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-cp-navy mb-1">My Appointments</h4>
+        <p class="small text-muted mb-0">View schedule details, live waiting estimates, reschedule, cancel, or download PDF passes.</p>
+    </div>
+    <a href="{{ url_for('doctors') }}" class="btn btn-cp-teal rounded-pill px-4">
+        <i class="bi bi-calendar2-plus me-1"></i> Book New Appointment
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="cp-kpi-card py-2 px-3">
+            <div class="x-small text-muted fw-semibold">Total</div>
+            <div class="h5 fw-bold text-cp-navy mb-0">{{ stats.total_bookings }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="cp-kpi-card py-2 px-3">
+            <div class="x-small text-success fw-semibold">Upcoming</div>
+            <div class="h5 fw-bold text-success mb-0">{{ stats.upcoming_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="cp-kpi-card py-2 px-3">
+            <div class="x-small text-primary fw-semibold">Completed</div>
+            <div class="h5 fw-bold text-primary mb-0">{{ stats.completed_count }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="cp-kpi-card py-2 px-3">
+            <div class="x-small text-danger fw-semibold">Cancelled / Declined</div>
+            <div class="h5 fw-bold text-danger mb-0">{{ stats.cancelled_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="cp-card overflow-hidden">
+    {% include "_appointment_table.html" %}
+</div>
+{% endblock %}

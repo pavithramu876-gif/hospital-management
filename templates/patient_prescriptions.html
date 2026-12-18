@@ -1,0 +1,69 @@
+{% extends "patient_base.html" %}
+
+{% block title %}My Prescriptions | CarePoint Hospital{% endblock %}
+{% block page_heading %}Prescriptions{% endblock %}
+
+{% block portal_content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h4 class="fw-bold text-cp-navy mb-1">My Prescriptions</h4>
+        <p class="small text-muted mb-0">Review medications prescribed by CarePoint doctors and print official prescription slips.</p>
+    </div>
+    <a href="{{ url_for('patient_records') }}" class="btn btn-outline-cp-navy rounded-pill px-4 btn-sm">
+        <i class="bi bi-file-earmark-medical me-1"></i> Open Full Medical Records
+    </a>
+</div>
+
+{% if presc_appts %}
+    <div class="d-flex flex-column gap-4">
+        {% for appt in presc_appts %}
+            <div class="cp-card overflow-hidden">
+                <div class="p-4 border-bottom bg-light d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-bold text-cp-navy">{{ appt.doctor_display_name }} &bull; {{ appt.department_name }}</div>
+                        <div class="x-small text-muted">
+                            Appointment #CP-{{ '%04d'|format(appt.appointment_id) }} &bull; {{ appt.formatted_date }} at {{ appt.formatted_time }}
+                        </div>
+                    </div>
+                    <a href="{{ url_for('view_patient_prescription', appointment_id=appt.appointment_id) }}" class="btn btn-sm btn-cp-navy rounded-pill px-3">
+                        <i class="bi bi-printer me-1"></i> Print Prescription Slip
+                    </a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4">Medicine</th>
+                                <th>Quantity</th>
+                                <th>Dosage</th>
+                                <th>Duration</th>
+                                <th>Instructions</th>
+                                <th class="pe-4">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for med in appt.prescriptions %}
+                                <tr>
+                                    <td class="ps-4 fw-bold small text-cp-navy">{{ med.medicine_name }}</td>
+                                    <td class="small">{{ med.quantity }} {{ med.unit_type }}</td>
+                                    <td class="small">{{ med.dosage }}</td>
+                                    <td class="small">{{ med.duration_days }} days</td>
+                                    <td class="x-small text-muted">{{ med.instructions }}</td>
+                                    <td class="pe-4"><span class="badge bg-success-subtle text-success rounded-pill px-2 x-small">{{ med.dispense_status }}</span></td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="cp-card p-5 text-center">
+        <i class="bi bi-capsule fs-1 text-muted d-block mb-2"></i>
+        <h6 class="fw-bold text-cp-navy">No prescriptions recorded yet</h6>
+        <p class="small text-muted mb-3">Once a doctor prescribes medication during a consultation, it will appear here.</p>
+        <a href="{{ url_for('doctors') }}" class="btn btn-cp-teal btn-sm rounded-pill px-4">Book a Consultation</a>
+    </div>
+{% endif %}
+{% endblock %}

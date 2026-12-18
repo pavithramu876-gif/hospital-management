@@ -1,0 +1,19 @@
+{% macro csrf_input() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro status_badge(status) -%}
+{% if status == 'confirmed' %}
+<span class="cp-badge cp-badge-confirmed"><i class="bi bi-check-circle-fill"></i> Confirmed</span>
+{% elif status == 'pending' %}
+<span class="cp-badge cp-badge-pending"><i class="bi bi-clock-fill"></i> Pending</span>
+{% elif status == 'completed' %}
+<span class="cp-badge cp-badge-completed"><i class="bi bi-patch-check-fill"></i> Completed</span>
+{% elif status == 'cancelled' %}
+<span class="cp-badge cp-badge-cancelled"><i class="bi bi-x-circle-fill"></i> Cancelled</span>
+{% elif status == 'rejected' %}
+<span class="cp-badge cp-badge-cancelled"><i class="bi bi-slash-circle-fill"></i> Declined</span>
+{% else %}
+<span class="cp-badge cp-badge-neutral">{{ status|capitalize }}</span>
+{% endif %}
+{%- endmacro %}

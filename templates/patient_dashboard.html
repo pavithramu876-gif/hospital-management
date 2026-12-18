@@ -1,0 +1,294 @@
+{% extends "patient_base.html" %}
+{% from "_macros.html" import status_badge %}
+
+{% block title %}Patient Dashboard | CarePoint Hospital{% endblock %}
+{% block page_heading %}Patient Dashboard{% endblock %}
+
+{% block portal_content %}
+<!-- Personalized Welcome Banner -->
+<section class="cp-welcome-card mb-4">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center gap-3">
+                <div class="cp-avatar-lg">{{ patient.full_name|initials }}</div>
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <span class="badge bg-cp-teal text-white rounded-pill px-3 py-1 x-small fw-semibold">
+                            <i class="bi bi-person-vcard me-1"></i> {{ patient.patient_code }}
+                        </span>
+                        <span class="x-small text-white-50">
+                            <i class="bi bi-calendar3 me-1"></i> {{ current_date_display }}
+                        </span>
+                    </div>
+                    <h3 class="fw-bold mb-1">Welcome back, {{ patient.full_name }}</h3>
+                    <p class="small text-white-50 mb-0">
+                        Manage your consultations, check live queue estimates, access medical records, and download appointment passes.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <a href="{{ url_for('doctors') }}" class="btn btn-light text-cp-navy fw-semibold rounded-pill px-4 shadow-sm">
+                <i class="bi bi-calendar2-plus me-1 text-cp-teal"></i> Book Appointment
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Four Dynamic Statistics Cards (Calculated from DB) -->
+<section class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="cp-kpi-card d-flex align-items-center gap-3">
+            <div class="cp-kpi-icon bg-primary-subtle text-primary">
+                <i class="bi bi-calendar2-week-fill"></i>
+            </div>
+            <div>
+                <div class="x-small text-muted fw-semibold text-uppercase">Total Appointments</div>
+                <h3 class="fw-bold mb-0 text-cp-navy">{{ stats.total_bookings }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cp-kpi-card d-flex align-items-center gap-3">
+            <div class="cp-kpi-icon bg-success-subtle text-success">
+                <i class="bi bi-clock-history"></i>
+            </div>
+            <div>
+                <div class="x-small text-muted fw-semibold text-uppercase">Upcoming Appointments</div>
+                <h3 class="fw-bold mb-0 text-cp-navy">{{ stats.upcoming_count }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cp-kpi-card d-flex align-items-center gap-3">
+            <div class="cp-kpi-icon bg-info-subtle text-info-emphasis">
+                <i class="bi bi-patch-check-fill"></i>
+            </div>
+            <div>
+                <div class="x-small text-muted fw-semibold text-uppercase">Completed Appointments</div>
+                <h3 class="fw-bold mb-0 text-cp-navy">{{ stats.completed_count }}</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="cp-kpi-card d-flex align-items-center gap-3">
+            <div class="cp-kpi-icon bg-danger-subtle text-danger">
+                <i class="bi bi-x-octagon-fill"></i>
+            </div>
+            <div>
+                <div class="x-small text-muted fw-semibold text-uppercase">Cancelled Appointments</div>
+                <h3 class="fw-bold mb-0 text-cp-navy">{{ stats.cancelled_count }}</h3>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Next Appointment Card + Quick Actions -->
+<section class="row g-4 mb-4">
+    <!-- Next Appointment -->
+    <div class="col-lg-5">
+        <div class="cp-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-cp-navy mb-0">
+                        <i class="bi bi-calendar-check me-2 text-cp-teal"></i>Next Appointment
+                    </h6>
+                    {% if next_appointment %}
+                        {{ status_badge(next_appointment.status) }}
+                    {% endif %}
+                </div>
+
+                {% if next_appointment %}
+                    <div class="p-3 rounded-3 bg-light border mb-3">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="doctor-avatar-circle">
+                                {{ next_appointment.doctor_display_name|initials }}
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-cp-navy">{{ next_appointment.doctor_display_name }}</h6>
+                                <div class="small text-cp-teal fw-semibold">{{ next_appointment.department_name }}</div>
+                                <div class="x-small text-muted">{{ next_appointment.qualification }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row g-2 small">
+                            <div class="col-6">
+                                <div class="x-small text-muted">Date</div>
+                                <div class="fw-semibold text-cp-navy"><i class="bi bi-calendar3 me-1 text-cp-teal"></i>{{ next_appointment.formatted_date }}</div>
+                            </div>
+                            <div class="col-6">
+                                <div class="x-small text-muted">Time</div>
+                                <div class="fw-semibold text-cp-navy"><i class="bi bi-clock me-1 text-cp-teal"></i>{{ next_appointment.formatted_time }}</div>
+                            </div>
+                        </div>
+                        {% if next_appointment.estimated_wait_mins is not none %}
+                            <div class="mt-2 pt-2 border-top x-small text-muted">
+                                <i class="bi bi-hourglass-split text-cp-teal me-1"></i>
+                                Estimated Wait: <strong>~{{ next_appointment.estimated_wait_mins }} mins</strong> ({{ next_appointment.patients_ahead }} ahead in queue)
+                            </div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center bg-light rounded-3 border mb-3">
+                        <i class="bi bi-calendar2-plus fs-2 text-cp-teal d-block mb-2"></i>
+                        <div class="fw-semibold text-cp-navy small">No upcoming appointments scheduled</div>
+                        <p class="x-small text-muted mb-0 mt-1">Browse specialists to schedule your next consultation.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                {% if next_appointment %}
+                    <a href="{{ url_for('patient_appointment_detail', appointment_id=next_appointment.appointment_id) }}" class="btn btn-cp-navy btn-sm rounded-pill px-4 flex-grow-1">
+                        <i class="bi bi-eye me-1"></i> View Details
+                    </a>
+                    <a href="{{ url_for('download_appointment_pdf', appointment_id=next_appointment.appointment_id) }}" class="btn btn-outline-cp-navy btn-sm rounded-pill px-3">
+                        <i class="bi bi-file-earmark-pdf text-danger me-1"></i> PDF
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('doctors') }}" class="btn btn-cp-teal btn-sm rounded-pill px-4 w-100">
+                        <i class="bi bi-search me-1"></i> Find a Doctor &amp; Book
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions Grid -->
+    <div class="col-lg-7">
+        <div class="cp-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-cp-navy mb-0">
+                    <i class="bi bi-lightning-charge-fill me-2 text-cp-teal"></i>Quick Actions
+                </h6>
+                <span class="x-small text-muted">Direct portal shortcuts</span>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-6 col-md-4">
+                    <a href="{{ url_for('doctors') }}" class="cp-quick-card">
+                        <div class="cp-kpi-icon bg-cp-teal-soft" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-calendar2-plus-fill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">Book Appointment</div>
+                        <div class="x-small text-muted">Pick specialist &amp; slot</div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <a href="{{ url_for('doctors') }}" class="cp-quick-card">
+                        <div class="cp-kpi-icon bg-primary-subtle text-primary" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-person-badge-fill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">Find a Doctor</div>
+                        <div class="x-small text-muted">Filter by department</div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <a href="{{ url_for('patient_records') }}" class="cp-quick-card">
+                        <div class="cp-kpi-icon bg-info-subtle text-info-emphasis" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-file-earmark-medical-fill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">Medical Records</div>
+                        <div class="x-small text-muted">Labs, notes &amp; uploads</div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <a href="{{ url_for('patient_prescriptions') }}" class="cp-quick-card">
+                        <div class="cp-kpi-icon bg-warning-subtle text-warning-emphasis" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-capsule-pill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">View Prescriptions</div>
+                        <div class="x-small text-muted">{{ stats.total_prescriptions }} medicines logged</div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <a href="{{ url_for('patient_profile') }}" class="cp-quick-card">
+                        <div class="cp-kpi-icon bg-success-subtle text-success" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-person-vcard-fill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">Update Profile</div>
+                        <div class="x-small text-muted">Health &amp; emergency info</div>
+                    </a>
+                </div>
+                <div class="col-6 col-md-4">
+                    <a href="#" class="cp-quick-card" data-bs-toggle="modal" data-bs-target="#contactHospitalModal">
+                        <div class="cp-kpi-icon bg-danger-subtle text-danger" style="width:38px;height:38px;font-size:1.1rem;">
+                            <i class="bi bi-telephone-outbound-fill"></i>
+                        </div>
+                        <div class="fw-bold small text-cp-navy">Contact Hospital</div>
+                        <div class="x-small text-muted">24/7 helpline &amp; OPD</div>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Appointments Management Card -->
+<section class="cp-card overflow-hidden mb-4">
+    <div class="p-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h5 class="fw-bold text-cp-navy mb-0">My Appointments &amp; Queue Status</h5>
+            <p class="small text-muted mb-0">Search, filter, reschedule, download PDF confirmations, or view QR passes.</p>
+        </div>
+        <a href="{{ url_for('patient_appointments') }}" class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+            Full Appointments View <i class="bi bi-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    {% include "_appointment_table.html" %}
+</section>
+
+<!-- Bottom Summary: Recent Medical Records & Feedback CTA -->
+<section class="row g-4">
+    <div class="col-lg-7">
+        <div class="cp-card p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-cp-navy mb-0">
+                    <i class="bi bi-journal-medical me-2 text-cp-teal"></i>Recent Medical Records
+                </h6>
+                <a href="{{ url_for('patient_records') }}" class="small fw-semibold text-cp-teal text-decoration-none">View All</a>
+            </div>
+            <div class="list-group list-group-flush">
+                {% for rec in recent_records %}
+                    <div class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="small fw-semibold text-cp-navy">{{ rec.title }}</div>
+                            <div class="x-small text-muted">{{ rec.record_type }} &bull; {{ rec.report_date|fmt_date }}</div>
+                        </div>
+                        <a href="{{ url_for('download_medical_record', record_id=rec.record_id) }}" class="btn btn-sm btn-light border rounded-pill px-3 x-small">
+                            <i class="bi bi-download me-1"></i> Download
+                        </a>
+                    </div>
+                {% else %}
+                    <div class="text-muted small py-3">No medical records recorded yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="cp-card p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <h6 class="fw-bold text-cp-navy mb-2">
+                    <i class="bi bi-chat-square-heart-fill me-2 text-cp-teal"></i>Share Consultation Feedback
+                </h6>
+                <p class="small text-muted mb-3">
+                    Help CarePoint Hospital maintain clinical quality by rating your doctor consultations and hospital services.
+                </p>
+            </div>
+            <div class="d-flex gap-2">
+                <a href="{{ url_for('patient_feedback') }}" class="btn btn-cp-navy btn-sm rounded-pill px-4">
+                    <i class="bi bi-star me-1"></i> Submit Feedback
+                </a>
+                <a href="{{ url_for('patient_notifications') }}" class="btn btn-outline-cp-navy btn-sm rounded-pill px-3">
+                    <i class="bi bi-bell me-1"></i> Notifications ({{ unread_notifications_count }})
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

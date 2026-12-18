@@ -1,0 +1,136 @@
+{% extends "patient_base.html" if session.get("role") == "patient" else "base.html" %}
+{% block page_heading %}Find a Specialist Doctor{% endblock %}
+
+{% block title %}Find Specialists & Doctors | CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header & Search Controls -->
+    <div class="search-header-box p-4 rounded-4 bg-white shadow-sm border mb-4">
+        <div class="row align-items-center mb-3">
+            <div class="col-md-7">
+                <span class="badge bg-primary-subtle text-primary px-3 py-1 rounded-pill small fw-semibold">Directory</span>
+                <h2 class="fw-bold mb-1 mt-1">Our Certified Medical Specialists</h2>
+                <p class="text-muted small mb-0">Browse through department specialists and schedule your consultation.</p>
+            </div>
+            <div class="col-md-5 text-md-end mt-2 mt-md-0">
+                <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill small">
+                    <i class="bi bi-clock-history me-1"></i> Live Schedule Enabled
+                </span>
+            </div>
+        </div>
+
+        <form method="GET" action="{{ url_for('doctors') }}" class="row g-2">
+            <div class="col-md-5">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-search text-secondary"></i>
+                    </span>
+                    <input
+                        type="text"
+                        name="q"
+                        class="form-control border-start-0"
+                        placeholder="Search doctor name or qualification..."
+                        value="{{ search_query }}"
+                    >
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <select name="department_id" class="form-select">
+                    <option value="">All Clinical Departments</option>
+                    {% for dept in departments %}
+                        <option value="{{ dept.department_id }}" {% if selected_dept == dept.department_id %}selected{% endif %}>
+                            {{ dept.department_name }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary rounded-3 flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i> Filter
+                </button>
+                {% if selected_dept or search_query %}
+                    <a href="{{ url_for('doctors') }}" class="btn btn-outline-secondary rounded-3" title="Clear Filters">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Doctor Cards Listing -->
+    <div class="row g-4">
+        {% for doc in doctors %}
+            <div class="col-lg-4 col-md-6">
+                <div class="card doctor-card h-100 rounded-4 border shadow-sm p-4 bg-white d-flex flex-column justify-content-between">
+                    <div>
+                        <!-- Doctor Avatar & Basic Info -->
+                        <div class="d-flex align-items-start gap-3 mb-3">
+                            <div class="doctor-avatar-circle">
+                                <i class="bi bi-person-fill"></i>
+                            </div>
+                            <div>
+                                <span class="badge bg-primary-subtle text-primary rounded-pill small mb-1">
+                                    {{ doc.department_name }}
+                                </span>
+                                <h5 class="fw-bold mb-0 text-dark">{{ doc.full_name|dr_name }}</h5>
+                                <p class="text-secondary small mb-0">{{ doc.qualification }}</p>
+                            </div>
+                        </div>
+
+                        <!-- Highlights -->
+                        <div class="doctor-meta-grid p-2 rounded-3 bg-light mb-3 small">
+                            <div class="d-flex justify-content-between py-1 border-bottom">
+                                <span class="text-muted"><i class="bi bi-award me-1"></i> Experience:</span>
+                                <span class="fw-semibold text-dark">{{ doc.experience_years or 5 }}+ Years</span>
+                            </div>
+                            <div class="d-flex justify-content-between py-1">
+                                <span class="text-muted"><i class="bi bi-cash me-1"></i> Consultation Fee:</span>
+                                <span class="fw-bold text-primary">₹{{ "%.2f"|format(doc.consultation_fee) }}</span>
+                            </div>
+                        </div>
+
+                        {% if doc.bio %}
+                            <p class="text-muted small mb-3">
+                                {{ doc.bio }}
+                            </p>
+                        {% endif %}
+                    </div>
+
+                    <!-- Action Button -->
+                    <div class="pt-2 border-top">
+                        {% if session.get('role') == 'patient' %}
+                            <a href="{{ url_for('book_appointment', doctor_id=doc.doctor_id) }}" class="btn btn-primary w-100 rounded-pill fw-semibold">
+                                <i class="bi bi-calendar2-plus me-1"></i> Book Appointment
+                            </a>
+                        {% elif not session.get('user_id') %}
+                            <a href="{{ url_for('login') }}" class="btn btn-outline-primary w-100 rounded-pill fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Sign in to Book
+                            </a>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary w-100 py-2 rounded-pill">
+                                Logged in as {{ session.get('role') }}
+                            </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="col-12">
+                <div class="card p-5 text-center rounded-4 border-0 shadow-sm bg-white">
+                    <i class="bi bi-search fs-1 text-muted mb-3"></i>
+                    <h5 class="fw-bold">No doctors found matching your criteria</h5>
+                    <p class="text-muted small">Try selecting another department or resetting your search filter.</p>
+                    <div>
+                        <a href="{{ url_for('doctors') }}" class="btn btn-outline-primary rounded-pill btn-sm">
+                            Reset All Filters
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

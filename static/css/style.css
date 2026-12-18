@@ -1,0 +1,807 @@
+/* ==========================================================
+   CarePoint Hospital & Health System — Design System
+   Palette: Navy (#0B2545), Teal (#0D9488), White (#FFFFFF),
+            Light Blue-Grey (#F1F5F9)
+   ========================================================== */
+
+:root {
+    --cp-navy: #0b2545;
+    --cp-navy-mid: #13315c;
+    --cp-navy-light: #1e4273;
+    --cp-teal: #0d9488;
+    --cp-teal-dark: #0f766e;
+    --cp-teal-soft: #ccfbf1;
+    --cp-blue: #1d4ed8;
+    --cp-bg: #f1f5f9;
+    --cp-surface: #ffffff;
+    --cp-surface-alt: #f8fafc;
+    --cp-border: #e2e8f0;
+    --cp-text: #0f172a;
+    --cp-text-secondary: #475569;
+    --cp-text-muted: #64748b;
+    --cp-shadow-sm: 0 1px 3px rgba(11, 37, 69, 0.06), 0 1px 2px rgba(11, 37, 69, 0.04);
+    --cp-shadow-md: 0 8px 24px -4px rgba(11, 37, 69, 0.08);
+    --cp-radius: 14px;
+    --cp-sidebar-w: 264px;
+    --cp-transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Backward compatibility aliases */
+    --primary: var(--cp-teal);
+    --primary-hover: var(--cp-teal-dark);
+    --primary-subtle: #e6f7f5;
+    --text-main: var(--cp-text);
+    --text-muted: var(--cp-text-muted);
+    --bg-page: var(--cp-bg);
+    --card-bg: var(--cp-surface);
+    --border-color: var(--cp-border);
+    --card-shadow: var(--cp-shadow-sm);
+    --card-shadow-hover: var(--cp-shadow-md);
+    --transition: var(--cp-transition);
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--cp-bg);
+    color: var(--cp-text);
+    line-height: 1.55;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    letter-spacing: -0.015em;
+}
+
+.main-content {
+    flex: 1 0 auto;
+}
+
+/* ----------------------------------------------------------
+   Top Announcement Bar & Public Navbar
+   ---------------------------------------------------------- */
+.top-announcement {
+    background-color: var(--cp-navy);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.8125rem;
+}
+
+.glass-navbar {
+    background-color: var(--cp-navy-mid) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 0.7rem 0;
+}
+
+.brand-logo-icon {
+    width: 40px;
+    height: 40px;
+    background-color: var(--cp-teal);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 1.25rem;
+    flex-shrink: 0;
+}
+
+.brand-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+}
+
+.brand-subtitle {
+    font-size: 0.65rem;
+    font-weight: 600;
+    color: #99f6e4;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+.navbar-nav .nav-link {
+    font-weight: 500;
+    font-size: 0.9rem;
+    padding: 0.5rem 0.85rem !important;
+    border-radius: 8px;
+    transition: var(--cp-transition);
+    color: #e2e8f0 !important;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.user-badge {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.user-role-dot {
+    width: 8px;
+    height: 8px;
+    background: #2dd4bf;
+    border-radius: 50%;
+}
+
+/* ----------------------------------------------------------
+   Patient Portal Shell (Sidebar + Topbar)
+   ---------------------------------------------------------- */
+.portal-shell {
+    display: flex;
+    min-height: 100vh;
+    background-color: var(--cp-bg);
+}
+
+.portal-sidebar {
+    width: var(--cp-sidebar-w);
+    background-color: var(--cp-navy);
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1040;
+    transition: transform 0.25s ease;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.portal-sidebar-brand {
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.portal-nav-section {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: #94a3b8;
+    padding: 1rem 1.25rem 0.4rem;
+}
+
+.portal-nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    margin: 0.15rem 0.75rem;
+    border-radius: 10px;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: var(--cp-transition);
+}
+
+.portal-nav-link i {
+    font-size: 1.05rem;
+    width: 20px;
+    text-align: center;
+    color: #94a3b8;
+    transition: var(--cp-transition);
+}
+
+.portal-nav-link:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.portal-nav-link:hover i {
+    color: #5eead4;
+}
+
+.portal-nav-link.active {
+    background-color: var(--cp-teal);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.35);
+}
+
+.portal-nav-link.active i {
+    color: #ffffff;
+}
+
+.portal-sidebar-footer {
+    margin-top: auto;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: rgba(0, 0, 0, 0.15);
+}
+
+.portal-main {
+    flex: 1;
+    margin-left: var(--cp-sidebar-w);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.portal-topbar {
+    background-color: var(--cp-surface);
+    border-bottom: 1px solid var(--cp-border);
+    padding: 0.75rem 1.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.portal-content {
+    flex: 1;
+    padding: 1.5rem;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+}
+
+.portal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(11, 37, 69, 0.45);
+    z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+    .portal-sidebar {
+        transform: translateX(-100%);
+    }
+    .portal-sidebar.open {
+        transform: translateX(0);
+    }
+    .portal-backdrop.open {
+        display: block;
+    }
+    .portal-main {
+        margin-left: 0;
+    }
+    .portal-content {
+        padding: 1rem;
+    }
+    .portal-topbar {
+        padding: 0.75rem 1rem;
+    }
+}
+
+/* ----------------------------------------------------------
+   Avatar, Initials & Welcome Banner
+   ---------------------------------------------------------- */
+.cp-avatar {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background-color: var(--cp-navy);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cp-avatar-lg {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cp-welcome-card {
+    background: linear-gradient(120deg, var(--cp-navy) 0%, var(--cp-navy-mid) 65%, #0f4c5c 100%);
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: var(--cp-shadow-md);
+}
+
+/* ----------------------------------------------------------
+   Cards, KPI Stats & Quick Actions
+   ---------------------------------------------------------- */
+.card, .cp-card {
+    background-color: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius);
+    box-shadow: var(--cp-shadow-sm);
+    transition: var(--cp-transition);
+}
+
+.cp-kpi-card {
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius);
+    padding: 1.15rem 1.25rem;
+    box-shadow: var(--cp-shadow-sm);
+    transition: var(--cp-transition);
+    height: 100%;
+}
+
+.cp-kpi-card:hover,
+.cp-quick-card:hover,
+.doctor-card:hover,
+.feature-card:hover,
+.dept-card:hover,
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--cp-shadow-md);
+}
+
+.cp-kpi-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+}
+
+.cp-quick-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+    background: var(--cp-surface);
+    border: 1px solid var(--cp-border);
+    border-radius: var(--cp-radius);
+    padding: 1rem 1.1rem;
+    text-decoration: none;
+    color: var(--cp-text);
+    box-shadow: var(--cp-shadow-sm);
+    transition: var(--cp-transition);
+    height: 100%;
+}
+
+.cp-quick-card:hover {
+    border-color: var(--cp-teal);
+    color: var(--cp-navy);
+}
+
+/* ----------------------------------------------------------
+   Status Badges (Confirmed=Green, Pending=Yellow, Completed=Blue, Cancelled=Red)
+   ---------------------------------------------------------- */
+.cp-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.cp-badge-confirmed {
+    background-color: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.cp-badge-pending {
+    background-color: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.cp-badge-completed {
+    background-color: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.cp-badge-cancelled {
+    background-color: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.cp-badge-neutral {
+    background-color: #f1f5f9;
+    color: #475569;
+    border: 1px solid #e2e8f0;
+}
+
+/* ----------------------------------------------------------
+   Buttons & Inputs
+   ---------------------------------------------------------- */
+.btn-primary, .btn-cp-teal {
+    background-color: var(--cp-teal);
+    border-color: var(--cp-teal);
+    color: #ffffff;
+    font-weight: 600;
+    transition: var(--cp-transition);
+}
+
+.btn-primary:hover, .btn-primary:focus,
+.btn-cp-teal:hover, .btn-cp-teal:focus {
+    background-color: var(--cp-teal-dark);
+    border-color: var(--cp-teal-dark);
+    color: #ffffff;
+}
+
+.btn-cp-navy {
+    background-color: var(--cp-navy);
+    border-color: var(--cp-navy);
+    color: #ffffff;
+    font-weight: 600;
+    transition: var(--cp-transition);
+}
+
+.btn-cp-navy:hover, .btn-cp-navy:focus {
+    background-color: var(--cp-navy-mid);
+    border-color: var(--cp-navy-mid);
+    color: #ffffff;
+}
+
+.btn-outline-cp-navy {
+    color: var(--cp-navy);
+    border-color: var(--cp-border);
+    background-color: #ffffff;
+    font-weight: 600;
+}
+
+.btn-outline-cp-navy:hover {
+    background-color: var(--cp-navy);
+    border-color: var(--cp-navy);
+    color: #ffffff;
+}
+
+.text-cp-navy { color: var(--cp-navy) !important; }
+.text-cp-teal { color: var(--cp-teal) !important; }
+.bg-cp-navy { background-color: var(--cp-navy) !important; }
+.bg-cp-teal { background-color: var(--cp-teal) !important; }
+.bg-cp-teal-soft { background-color: #e6f7f5 !important; color: var(--cp-teal-dark) !important; }
+
+.form-control, .form-select {
+    border: 1.5px solid var(--cp-border);
+    padding: 0.58rem 0.9rem;
+    font-size: 0.92rem;
+    border-radius: 10px;
+    transition: var(--cp-transition);
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--cp-teal);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+}
+
+/* ----------------------------------------------------------
+   Tables
+   ---------------------------------------------------------- */
+.table {
+    margin-bottom: 0;
+}
+
+.table thead th {
+    font-weight: 700;
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cp-text-muted);
+    background-color: var(--cp-surface-alt);
+    border-bottom: 1px solid var(--cp-border);
+    padding: 0.85rem 0.9rem;
+}
+
+.table tbody td {
+    padding: 0.9rem;
+    vertical-align: middle;
+    border-color: #f1f5f9;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f8fafc;
+}
+
+/* ----------------------------------------------------------
+   Public Pages Legacy Helpers
+   ---------------------------------------------------------- */
+.hero-banner {
+    background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 60%, #f1f5f9 100%);
+    border: 1px solid #cbd5e1;
+}
+
+.gradient-text {
+    color: var(--cp-teal-dark);
+}
+
+.avatar-circle {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.avatar-circle-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.doctor-avatar-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: #e6f7f5;
+    color: var(--cp-teal-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+}
+
+.doctor-badge-avatar {
+    width: 46px;
+    height: 46px;
+    background: #f1f5f9;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-card {
+    border: 1px solid var(--cp-border);
+}
+
+.stat-icon {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.feature-icon-wrapper {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dept-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.x-small {
+    font-size: 0.75rem;
+}
+
+.hover-lift {
+    transition: var(--cp-transition);
+}
+
+.hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--cp-shadow-md) !important;
+}
+
+.footer {
+    background-color: var(--cp-navy) !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.footer-links a {
+    color: #cbd5e1;
+    text-decoration: none;
+    line-height: 2.1;
+    transition: var(--cp-transition);
+}
+
+.footer-links a:hover {
+    color: #5eead4;
+}
+
+/* ----------------------------------------------------------
+   Notification Dropdown & AI Assistant Drawer
+   ---------------------------------------------------------- */
+.notif-bell-btn {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: var(--cp-surface-alt);
+    border: 1px solid var(--cp-border);
+    color: var(--cp-navy);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notif-bell-btn:hover {
+    background: #e2e8f0;
+}
+
+.notif-dot-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: #dc2626;
+    color: #ffffff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.ai-fab {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 1030;
+    border-radius: 999px;
+    padding: 0.7rem 1.15rem;
+    background-color: var(--cp-navy);
+    color: #ffffff;
+    border: 2px solid rgba(94, 234, 212, 0.5);
+    box-shadow: 0 10px 25px rgba(11, 37, 69, 0.25);
+    font-weight: 600;
+    font-size: 0.875rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: var(--cp-transition);
+}
+
+.ai-fab:hover {
+    background-color: var(--cp-teal-dark);
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.ai-chat-panel {
+    position: fixed;
+    right: 22px;
+    bottom: 78px;
+    width: 360px;
+    max-width: calc(100vw - 24px);
+    height: 460px;
+    max-height: 70vh;
+    background: #ffffff;
+    border: 1px solid var(--cp-border);
+    border-radius: 16px;
+    box-shadow: 0 16px 40px rgba(11, 37, 69, 0.2);
+    z-index: 1035;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.ai-chat-panel.open {
+    display: flex;
+}
+
+.ai-chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    background: var(--cp-surface-alt);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.ai-msg {
+    max-width: 86%;
+    padding: 0.65rem 0.85rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.ai-msg-bot {
+    align-self: flex-start;
+    background: #ffffff;
+    border: 1px solid var(--cp-border);
+    color: var(--cp-text);
+}
+
+.ai-msg-user {
+    align-self: flex-end;
+    background: var(--cp-navy);
+    color: #ffffff;
+}
+
+/* ----------------------------------------------------------
+   Star Rating Input
+   ---------------------------------------------------------- */
+.rating-group {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    gap: 0.25rem;
+}
+
+.rating-group input {
+    display: none;
+}
+
+.rating-group label {
+    font-size: 1.5rem;
+    color: #cbd5e1;
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.rating-group label:hover,
+.rating-group label:hover ~ label,
+.rating-group input:checked ~ label {
+    color: #f59e0b;
+}
+
+/* ----------------------------------------------------------
+   QR Pass Box & Print Styling
+   ---------------------------------------------------------- */
+.qr-pass-box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #ffffff;
+    border: 1px solid var(--cp-border);
+    border-radius: 12px;
+}
+
+@media print {
+    .no-print,
+    .portal-sidebar,
+    .portal-topbar,
+    .top-announcement,
+    .navbar,
+    .footer,
+    .ai-fab,
+    .ai-chat-panel {
+        display: none !important;
+    }
+    .portal-main {
+        margin-left: 0 !important;
+    }
+    .portal-content {
+        padding: 0 !important;
+    }
+    body {
+        background: #ffffff !important;
+    }
+    .card, .cp-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+    }
+}

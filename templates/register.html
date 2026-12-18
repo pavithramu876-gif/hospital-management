@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Registration | CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="card auth-card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white text-center py-4">
+                    <div class="brand-logo-icon bg-white text-primary mx-auto mb-2 shadow-sm">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">Create Patient Account</h4>
+                    <p class="small text-white-50 mb-0">Register once to book consultations and track OPD status</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="POST" action="{{ url_for('register') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-person-fill me-1"></i> Full Name
+                            </label>
+                            <input
+                                type="text"
+                                name="full_name"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                placeholder="e.g. John Doe"
+                                maxlength="150"
+                                required
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-envelope-fill me-1"></i> Email Address
+                            </label>
+                            <input
+                                type="email"
+                                name="email"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                placeholder="john.doe@example.com"
+                                maxlength="255"
+                                required
+                            >
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-telephone-fill me-1"></i> Phone Number (Optional)
+                            </label>
+                            <input
+                                type="tel"
+                                name="phone"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                placeholder="e.g. +91 9876543210"
+                                maxlength="20"
+                            >
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-lock-fill me-1"></i> Password (Minimum 8 Characters)
+                            </label>
+                            <input
+                                type="password"
+                                name="password"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                placeholder="Create a secure password"
+                                minlength="8"
+                                required
+                            >
+                            <div class="form-text small text-muted">Use at least 8 characters with a mix of letters and numbers.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm fw-semibold">
+                            <i class="bi bi-check2-circle me-1"></i> Complete Registration
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-4 pt-2 border-top">
+                        <p class="small text-muted mb-0">
+                            Already registered? 
+                            <a href="{{ url_for('login') }}" class="text-primary fw-bold text-decoration-none">
+                                Sign In here
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

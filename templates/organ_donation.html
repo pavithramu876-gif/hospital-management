@@ -1,0 +1,339 @@
+{% extends "base.html" %}
+
+{% block title %}Organ Donation Registration & Awareness — CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Hero Banner -->
+    <div class="card border-0 rounded-4 overflow-hidden shadow-sm mb-5 text-white" style="background: linear-gradient(135deg, #be123c 0%, #881337 50%, #4c0519 100%);">
+        <div class="card-body p-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <span class="badge bg-white text-danger px-3 py-1 rounded-pill fw-bold text-uppercase mb-3 shadow-sm">
+                        <i class="bi bi-heart-pulse-fill me-1"></i> Give the Gift of Life
+                    </span>
+                    <h1 class="display-5 fw-extrabold mb-3">Online Organ Donation Registration</h1>
+                    <p class="lead mb-4 text-white-50">
+                        One organ donor can save up to <strong>8 lives</strong> and enhance the quality of life for <strong>75+ people</strong> through tissue and corneal donation. Pledge your voluntary intention today.
+                    </p>
+                    <div class="d-flex gap-3 flex-wrap">
+                        <a href="#pledgeFormCard" class="btn btn-light rounded-pill px-4 text-danger fw-bold shadow-sm">
+                            <i class="bi bi-pencil-square me-1"></i> Pledge to Donate Organs
+                        </a>
+                        <a href="{{ url_for('organ_donation_lookup') }}" class="btn btn-outline-light rounded-pill px-4">
+                            <i class="bi bi-search me-1"></i> Lookup / Update Existing Pledge
+                        </a>
+                        <a href="https://notto.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-link text-white text-decoration-none d-flex align-items-center">
+                            Official NOTTO Portal <i class="bi bi-box-arrow-up-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-lg-4 text-center">
+                    <div class="p-4 rounded-4 bg-white bg-opacity-10 border border-white border-opacity-25 backdrop-blur">
+                        <i class="bi bi-heart-fill display-1 text-white mb-2 d-block animate-pulse"></i>
+                        <h3 class="fw-bold mb-0">{{ stats.active_donors }}</h3>
+                        <div class="text-white-50 small mb-3">Active Registered Donors</div>
+                        <div class="d-flex justify-content-around text-start border-top border-white border-opacity-25 pt-3 x-small">
+                            <div><i class="bi bi-eye-fill text-warning me-1"></i> {{ stats.cornea_pledges }} Corneas</div>
+                            <div><i class="bi bi-droplet-fill text-danger me-1"></i> {{ stats.kidney_pledges }} Kidneys</div>
+                            <div><i class="bi bi-heart-fill text-pink me-1"></i> {{ stats.heart_pledges }} Hearts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Compliance & Legal Notice -->
+    <div class="alert alert-secondary border-0 shadow-sm rounded-4 p-4 mb-5 bg-white text-dark border-start border-danger border-5" role="alert">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-shield-exclamation fs-1 text-danger flex-shrink-0 mt-1"></i>
+            <div>
+                <h5 class="fw-bold mb-1">Important Statutory Legal & Clinical Disclaimer</h5>
+                <p class="small text-muted mb-2">
+                    This online registration system records your voluntary pledge and noble intention to donate organs and tissues upon death. <strong>This registration does NOT constitute automatic legal authorization or confirmation of donor medical eligibility.</strong>
+                </p>
+                <p class="small text-muted mb-0">
+                    Under the <em>Transplantation of Human Organs and Tissues Act (THOTA)</em> and government regulations, final legal consent must be confirmed with your next-of-kin / legal heirs at the time of donation, and medical suitability is determined by registered transplant coordinators. Please inform your family of your decision. For official national registry guidelines, refer to the <strong>National Organ and Tissue Transplant Organization (NOTTO)</strong> at <a href="https://notto.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="fw-semibold text-danger">notto.mohfw.gov.in</a>.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Registration Form & FAQ/Awareness Section -->
+    <div class="row g-4 mb-5">
+        <!-- Registration Form Card -->
+        <div class="col-lg-7" id="pledgeFormCard">
+            <div class="card border-0 shadow-sm rounded-4 bg-white overflow-hidden">
+                <div class="card-header bg-danger text-white py-3 px-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-clipboard2-check me-2"></i> Voluntary Donor Pledge Form</h5>
+                    <span class="small opacity-75">All information is kept strictly confidential & stored securely.</span>
+                </div>
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('register_organ_donor') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <!-- Step 1: Donor Personal Details -->
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">1. Personal & Contact Information</h6>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Full Legal Name <span class="text-danger">*</span></label>
+                                <input type="text" name="full_name" class="form-control" placeholder="e.g. Anjali Sharma" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Email Address <span class="text-danger">*</span></label>
+                                <input type="email" name="email" class="form-control" placeholder="e.g. anjali@example.com" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Mobile Phone <span class="text-danger">*</span></label>
+                                <input type="tel" name="phone" class="form-control" placeholder="10-digit mobile" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Age (18+ Yrs) <span class="text-danger">*</span></label>
+                                <input type="number" name="age" class="form-control" min="18" max="100" value="28" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Gender <span class="text-danger">*</span></label>
+                                <select name="gender" class="form-select" required>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Blood Group <span class="text-danger">*</span></label>
+                                <select name="blood_group" class="form-select" required>
+                                    <option value="O+">O Positive (O+)</option>
+                                    <option value="O-">O Negative (O-)</option>
+                                    <option value="A+">A Positive (A+)</option>
+                                    <option value="A-">A Negative (A-)</option>
+                                    <option value="B+">B Positive (B+)</option>
+                                    <option value="B-">B Negative (B-)</option>
+                                    <option value="AB+">AB Positive (AB+)</option>
+                                    <option value="AB-">AB Negative (AB-)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Step 2: Emergency Contact / Next-of-Kin (Crucial for Legal Consent) -->
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">2. Next-of-Kin / Emergency Contact</h6>
+                        <p class="x-small text-muted mb-3">
+                            In actual clinical scenarios, hospital transplant coordinators must liaise with your next-of-kin to confirm your registered wish.
+                        </p>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Contact Person & Relationship <span class="text-danger">*</span></label>
+                                <input type="text" name="emergency_contact_name" class="form-control" placeholder="e.g. Vikram Sharma (Spouse / Parent)" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Next-of-Kin Mobile Phone <span class="text-danger">*</span></label>
+                                <input type="tel" name="emergency_contact_phone" class="form-control" placeholder="e.g. 9876543210" required>
+                            </div>
+                        </div>
+
+                        <!-- Step 3: Organ & Tissue Donation Preferences -->
+                        <h6 class="fw-bold text-dark border-bottom pb-2 mb-2 d-flex justify-content-between align-items-center">
+                            <span>3. Organs & Tissues You Wish to Pledge <span class="text-danger">*</span></span>
+                            <button type="button" class="btn btn-sm btn-link text-danger p-0 text-decoration-none" id="selectAllOrgansBtn">Select All</button>
+                        </h6>
+                        <p class="x-small text-muted mb-3">Check the organs and tissues you are willing to donate after death:</p>
+
+                        <div class="row g-2 mb-4">
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Corneas" id="orgCornea" checked>
+                                    <label class="form-check-label fw-semibold" for="orgCornea">
+                                        👁️ Corneas (Eyes)
+                                        <div class="x-small text-muted fw-normal">Restores vision to blind patients</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Kidneys" id="orgKidneys" checked>
+                                    <label class="form-check-label fw-semibold" for="orgKidneys">
+                                        🫘 Kidneys (Both)
+                                        <div class="x-small text-muted fw-normal">Saves patients with end-stage renal failure</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Heart" id="orgHeart" checked>
+                                    <label class="form-check-label fw-semibold" for="orgHeart">
+                                        ❤️ Heart
+                                        <div class="x-small text-muted fw-normal">Saves patients with terminal heart failure</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Liver" id="orgLiver" checked>
+                                    <label class="form-check-label fw-semibold" for="orgLiver">
+                                        🫁 Liver
+                                        <div class="x-small text-muted fw-normal">Saves patients with acute/chronic liver failure</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Lungs" id="orgLungs" checked>
+                                    <label class="form-check-label fw-semibold" for="orgLungs">
+                                        🫁 Lungs
+                                        <div class="x-small text-muted fw-normal">For severe pulmonary fibrosis & COPD</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Pancreas" id="orgPancreas" checked>
+                                    <label class="form-check-label fw-semibold" for="orgPancreas">
+                                        🩺 Pancreas
+                                        <div class="x-small text-muted fw-normal">For severe refractory Type-1 Diabetes</div>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <div class="form-check p-3 rounded-3 border bg-light">
+                                    <input class="form-check-input organ-check" type="checkbox" name="organs" value="Tissues, Skin & Bone" id="orgTissues" checked>
+                                    <label class="form-check-label fw-semibold" for="orgTissues">
+                                        🩹 Tissues, Skin & Bone Matrix
+                                        <div class="x-small text-muted fw-normal">Heals severe burn victims and reconstructive trauma surgeries</div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Step 4: Voluntary Consent & Acknowledgment -->
+                        <div class="bg-danger-subtle p-3 rounded-4 mb-4 border border-danger-subtle">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="consent_acknowledged" id="consentCheck" required>
+                                <label class="form-check-label small fw-semibold text-danger-emphasis" for="consentCheck">
+                                    I hereby voluntarily declare my pledge to donate the selected organs/tissues upon death for therapeutic purposes. I acknowledge that I have discussed this decision with my family/next-of-kin, and I understand this registration provides a unique reference number and digital donor card. <span class="text-danger">*</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-danger btn-lg w-100 rounded-pill shadow-sm fw-bold">
+                            <i class="bi bi-heart-fill me-2"></i> Submit My Organ Donation Pledge
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Awareness, Myths vs Facts & FAQs Accordion -->
+        <div class="col-lg-5">
+            <!-- NOTTO Official Guidelines Card -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white overflow-hidden">
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="rounded-4 bg-danger-subtle text-danger p-3 fs-3">
+                            <i class="bi bi-award-fill"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold mb-0">Official Indian Resource</h5>
+                            <span class="small text-muted">Ministry of Health & Family Welfare, Govt. of India</span>
+                        </div>
+                    </div>
+                    <p class="small text-muted mb-3">
+                        The <strong>National Organ and Tissue Transplant Organization (NOTTO)</strong> is the apex government agency coordinating organ retrieval, distribution, and donor registries in India.
+                    </p>
+                    <a href="https://notto.mohfw.gov.in/" target="_blank" rel="noopener noreferrer" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-semibold">
+                        Visit NOTTO Official Portal <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Myths vs Facts Accordion -->
+            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white">
+                <div class="card-header bg-white py-3 px-4 border-bottom">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="bi bi-lightbulb-fill text-warning me-2"></i> Myths vs. Facts About Organ Donation
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="accordion" id="mythsAccordion">
+                        <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden bg-light">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#myth1">
+                                    Myth: "Organ donation disfigures the deceased person's body."
+                                </button>
+                            </h2>
+                            <div id="myth1" class="accordion-collapse collapse" data-bs-parent="#mythsAccordion">
+                                <div class="accordion-body small text-muted pt-0">
+                                    <strong>Fact:</strong> Donated organs and tissues are retrieved by specialized surgical teams with the highest reverence and surgical precision. Incisions are neatly sutured and dressed, and it in no way interferes with funeral or cremation rites.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden bg-light">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#myth2">
+                                    Myth: "I am too old to pledge my organs."
+                                </button>
+                            </h2>
+                            <div id="myth2" class="accordion-collapse collapse" data-bs-parent="#mythsAccordion">
+                                <div class="accordion-body small text-muted pt-0">
+                                    <strong>Fact:</strong> There is no strict upper age limit for organ donation. Medical suitability is evaluated based on clinical health, not chronological age. Corneas (eyes) have been successfully transplanted from donors over 95 years old!
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item border-0 mb-2 rounded-3 overflow-hidden bg-light">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#myth3">
+                                    Myth: "Doctors won't work hard to save me if they know I'm a donor."
+                                </button>
+                            </h2>
+                            <div id="myth3" class="accordion-collapse collapse" data-bs-parent="#mythsAccordion">
+                                <div class="accordion-body small text-muted pt-0">
+                                    <strong>Fact:</strong> The emergency medical team treating you has only one single priority: saving your life. The transplant team is entirely separate and is only notified after all life-saving efforts have been exhausted and brain death is certified by 4 independent doctors.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="accordion-item border-0 rounded-3 overflow-hidden bg-light">
+                            <h2 class="accordion-header">
+                                <button class="accordion-button collapsed fw-semibold bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#myth4">
+                                    Myth: "Major religions oppose organ donation."
+                                </button>
+                            </h2>
+                            <div id="myth4" class="accordion-collapse collapse" data-bs-parent="#mythsAccordion">
+                                <div class="accordion-body small text-muted pt-0">
+                                    <strong>Fact:</strong> All major world religions (Hinduism, Islam, Christianity, Sikhism, Buddhism, and Jainism) consider organ donation an act of supreme altruism, charity, and giving life to another human being (<em>Daan</em>).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Already Registered Helper Card -->
+            <div class="card border-0 shadow-sm rounded-4 bg-light p-4 text-center">
+                <i class="bi bi-person-badge fs-2 text-primary mb-2"></i>
+                <h6 class="fw-bold text-dark">Already Pledged?</h6>
+                <p class="small text-muted mb-3">
+                    Search your reference number to view your digital donor card, update your emergency contact, or request withdrawal.
+                </p>
+                <a href="{{ url_for('organ_donation_lookup') }}" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                    Lookup & Manage Pledge
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const selectAllBtn = document.getElementById('selectAllOrgansBtn');
+    const organChecks = document.querySelectorAll('.organ-check');
+    if (selectAllBtn) {
+        selectAllBtn.addEventListener('click', function() {
+            const allChecked = Array.from(organChecks).every(c => c.checked);
+            organChecks.forEach(c => c.checked = !allChecked);
+            selectAllBtn.textContent = allChecked ? "Select All" : "Deselect All";
+        });
+    }
+});
+</script>
+{% endblock %}

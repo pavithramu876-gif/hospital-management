@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Digital Organ Donor Pledge Card — {{ donor.reference_number }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Success Toast Alert -->
+    <div class="text-center mb-4 d-print-none">
+        <span class="badge bg-success-subtle text-success px-3 py-1 rounded-pill fw-semibold mb-2">
+            <i class="bi bi-check-circle-fill me-1"></i> Voluntary Pledge Successfully Registered
+        </span>
+        <h2 class="fw-bold text-dark mb-1">Your Digital Organ Donor Pledge Card</h2>
+        <p class="text-muted small">Carry this card or save a copy on your mobile. Please inform your family of your decision.</p>
+        <div class="d-flex justify-content-center gap-2 mt-3">
+            <button onclick="window.print()" class="btn btn-primary rounded-pill px-4 shadow-sm">
+                <i class="bi bi-printer-fill me-1"></i> Print / Save as PDF
+            </button>
+            <a href="{{ url_for('organ_donation_lookup') }}" class="btn btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-gear me-1"></i> Manage Pledge
+            </a>
+            <a href="{{ url_for('organ_donation') }}" class="btn btn-link text-decoration-none">
+                Back to Portal
+            </a>
+        </div>
+    </div>
+
+    <!-- Printable Donor Card -->
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden position-relative" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #ffffff; min-height: 380px;">
+                <!-- Decorative Corner Ribbon -->
+                <div class="position-absolute top-0 end-0 p-3">
+                    <span class="badge bg-danger text-uppercase px-3 py-1 rounded-pill fw-bold shadow-sm">
+                        <i class="bi bi-heart-fill me-1"></i> Organ Donor Pledge
+                    </span>
+                </div>
+
+                <div class="card-body p-4 p-md-5 d-flex flex-column justify-content-between">
+                    <!-- Card Top Header -->
+                    <div class="d-flex align-items-center gap-3 mb-4">
+                        <div class="rounded-3 bg-danger text-white p-2 fs-3 shadow">
+                            <i class="bi bi-hospital"></i>
+                        </div>
+                        <div>
+                            <h5 class="fw-bold text-white mb-0">CarePoint Hospital & Wellness</h5>
+                            <div class="small text-white-50">Smart Healthcare Network &bull; Voluntary Organ Pledge Registry</div>
+                        </div>
+                    </div>
+
+                    <!-- Donor Bio Information -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-7">
+                            <div class="text-white-50 x-small text-uppercase fw-semibold">Pledged Donor Name</div>
+                            <h4 class="fw-bold text-white mb-1">{{ donor.full_name }}</h4>
+                            <div class="small text-white-50">
+                                Age: <strong>{{ donor.age }} yrs</strong> &bull; Gender: <strong>{{ donor.gender }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-sm-5 text-sm-end">
+                            <div class="text-white-50 x-small text-uppercase fw-semibold">Blood Group</div>
+                            <h2 class="fw-extrabold text-danger mb-0">{{ donor.blood_group }}</h2>
+                        </div>
+                    </div>
+
+                    <!-- Pledged Organs & Tissues -->
+                    <div class="bg-white bg-opacity-10 p-3 rounded-3 border border-white border-opacity-10 mb-4">
+                        <div class="text-white-50 x-small text-uppercase fw-semibold mb-1">
+                            <i class="bi bi-check2-all text-success me-1"></i> Organs / Tissues Pledged
+                        </div>
+                        <div class="fw-semibold text-white small">
+                            {{ donor.organs_pledged }}
+                        </div>
+                    </div>
+
+                    <!-- Next-of-Kin Contact & Reference Footer -->
+                    <div class="row g-2 align-items-end pt-3 border-top border-white border-opacity-10 x-small text-white-50">
+                        <div class="col-sm-6">
+                            <div><strong>Next-of-Kin:</strong> {{ donor.emergency_contact_name }}</div>
+                            <div><strong>Emergency Phone:</strong> {{ donor.emergency_contact_phone }}</div>
+                        </div>
+                        <div class="col-sm-6 text-sm-end">
+                            <div class="text-white-50">Unique Pledge Reference Number:</div>
+                            <div class="h6 fw-bold text-warning mb-0">{{ donor.reference_number }}</div>
+                            <div class="text-white-50 x-small">Date: {{ donor.created_str }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card Bottom Disclaimer -->
+            <div class="text-center text-muted small mt-3">
+                <i class="bi bi-shield-check text-success me-1"></i>
+                In alignment with THOTA guidelines & NOTTO recommendations. This card confirms a voluntary pledge to donate organs after death.
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    body { background-color: #ffffff !important; }
+    .glass-navbar, .top-announcement, .footer, .d-print-none { display: none !important; }
+    .card { box-shadow: none !important; border: 1px solid #ccc !important; }
+}
+</style>
+{% endblock %}

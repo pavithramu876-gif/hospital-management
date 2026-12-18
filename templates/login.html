@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Sign In | CarePoint Hospital{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-5 col-md-7">
+            <div class="card auth-card shadow-lg border-0 rounded-4 overflow-hidden">
+                <div class="card-header bg-primary text-white text-center py-4">
+                    <div class="brand-logo-icon bg-white text-primary mx-auto mb-2 shadow-sm">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h4 class="fw-bold mb-0">CarePoint Hospital Portal</h4>
+                    <p class="small text-white-50 mb-0">Sign in to your patient, doctor, or staff account</p>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <form method="POST" action="{{ url_for('login') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary">
+                                <i class="bi bi-envelope-fill me-1"></i> Email Address
+                            </label>
+                            <input
+                                type="email"
+                                name="email"
+                                id="login_email"
+                                class="form-control form-control-lg rounded-3 fs-6"
+                                placeholder="name@carepoint.com"
+                                required
+                                autocomplete="email"
+                            >
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold text-secondary mb-0">
+                                    <i class="bi bi-key-fill me-1"></i> Password
+                                </label>
+                            </div>
+                            <div class="input-group">
+                                <input
+                                    type="password"
+                                    name="password"
+                                    id="login_password"
+                                    class="form-control form-control-lg rounded-start-3 fs-6"
+                                    placeholder="Enter your password"
+                                    required
+                                >
+                                <button class="btn btn-outline-secondary" type="button" id="togglePassword">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill shadow-sm fw-semibold">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Access Portal
+                        </button>
+                    </form>
+
+                    <!-- Demo Access Helper -->
+                    <div class="demo-login-box mt-4 p-3 rounded-3 bg-light border">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="small fw-bold text-secondary">
+                                <i class="bi bi-person-badge text-cp-teal me-1"></i> Quick Demo Accounts
+                            </span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-xs btn-outline-secondary small py-1 px-2" onclick="fillLogin('admin@carepoint.com', 'Admin@1234')">
+                                Admin
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary small py-1 px-2" onclick="fillLogin('dr.sharma@carepoint.com', 'Doctor@1234')">
+                                Doctor
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary small py-1 px-2" onclick="fillLogin('patient@carepoint.com', 'Patient@1234')">
+                                Patient
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center mt-4 pt-2 border-top">
+                        <p class="small text-muted mb-0">
+                            New patient? 
+                            <a href="{{ url_for('register') }}" class="text-primary fw-bold text-decoration-none">
+                                Create an account
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillLogin(email, pwd) {
+    document.getElementById('login_email').value = email;
+    document.getElementById('login_password').value = pwd;
+}
+
+document.getElementById('togglePassword')?.addEventListener('click', function() {
+    const pwd = document.getElementById('login_password');
+    const icon = this.querySelector('i');
+    if (pwd.type === 'password') {
+        pwd.type = 'text';
+        icon.classList.replace('bi-eye', 'bi-eye-slash');
+    } else {
+        pwd.type = 'password';
+        icon.classList.replace('bi-eye-slash', 'bi-eye');
+    }
+});
+</script>
+{% endblock %}

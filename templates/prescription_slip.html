@@ -1,0 +1,92 @@
+{% extends "patient_base.html" if session.get("role") == "patient" else "base.html" %}
+{% block title %}Prescription Slip #CP-{{ '%04d'|format(appt.appointment_id) }} | CarePoint Hospital{% endblock %}
+{% block page_heading %}Prescription Slip{% endblock %}
+
+{% block content %}
+<div class="container py-2" style="max-width: 860px;">
+    <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+        <a href="{{ url_for('patient_prescriptions') if session.get('role') == 'patient' else url_for('doctor_dashboard') }}"
+           class="btn btn-sm btn-outline-cp-navy rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-cp-navy rounded-pill px-4">
+            <i class="bi bi-printer me-1"></i> Print / Save as PDF
+        </button>
+    </div>
+
+    <div class="cp-card overflow-hidden">
+        <div class="p-4 bg-cp-navy text-white d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h4 class="fw-bold mb-1"><i class="bi bi-hospital me-2 text-info"></i>{{ hospital_info.name }}</h4>
+                <div class="x-small text-white-50">
+                    {{ hospital_info.address }} &bull; Helpline: {{ hospital_info.helpline }} &bull; {{ hospital_info.email }}
+                </div>
+            </div>
+            <div class="text-md-end">
+                <span class="badge bg-cp-teal text-white px-3 py-2 rounded-pill">OFFICIAL PRESCRIPTION SLIP</span>
+                <div class="x-small text-white-50 mt-1">Ref: #CP-{{ '%04d'|format(appt.appointment_id) }}</div>
+            </div>
+        </div>
+
+        <div class="p-4">
+            <div class="row g-3 mb-4 pb-3 border-bottom small">
+                <div class="col-md-6">
+                    <div class="x-small text-muted text-uppercase fw-bold">Patient Details</div>
+                    <div class="fw-bold text-cp-navy fs-6">{{ appt.patient_name }}</div>
+                    <div class="text-muted">Patient ID: PAT-{{ '%04d'|format(appt.patient_id) }}</div>
+                    <div class="text-muted">Phone: {{ appt.patient_phone or '—' }} &bull; Blood Group: {{ appt.blood_group or '—' }}</div>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <div class="x-small text-muted text-uppercase fw-bold">Prescribing Clinician</div>
+                    <div class="fw-bold text-cp-navy fs-6">{{ appt.doctor_display_name }}</div>
+                    <div class="text-cp-teal fw-semibold">{{ appt.department_name }} &bull; {{ appt.qualification }}</div>
+                    <div class="text-muted">Visit Date: {{ appt.formatted_date }} ({{ appt.formatted_time }})</div>
+                </div>
+            </div>
+
+            {% if appt.consultation_notes %}
+                <div class="p-3 rounded-3 bg-light border mb-4 small">
+                    <span class="fw-bold text-cp-navy">Clinical Notes:</span> {{ appt.consultation_notes }}
+                </div>
+            {% endif %}
+
+            <h6 class="fw-bold text-cp-navy mb-3"><i class="bi bi-capsule me-2 text-cp-teal"></i>Prescribed Medications (Total Units: {{ total_tablets }})</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle small">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Medicine Name</th>
+                            <th>Quantity</th>
+                            <th>Dosage</th>
+                            <th>Duration</th>
+                            <th>Instructions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in meds %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td class="fw-bold text-cp-navy">{{ m.medicine_name }}</td>
+                                <td>{{ m.quantity }} {{ m.unit_type }}</td>
+                                <td>{{ m.dosage }}</td>
+                                <td>{{ m.duration_days }} days</td>
+                                <td class="text-muted">{{ m.instructions }}</td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No medications prescribed for this consultation.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top x-small text-muted">
+                <span>Generated on {{ today|fmt_date }}</span>
+                <span>CarePoint Pharmacy &amp; Clinical Records</span>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
